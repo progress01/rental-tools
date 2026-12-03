@@ -145,7 +145,7 @@
     </div>
     <div class="mp">
       <b>公司樣板</b>
-      <span class="actions"><button class="small" id="bTpl2">換一份公司空白提報單</button></span>
+      <span class="actions"><button class="small" id="bTpl2">換一份公司的表格當底板（空白或填過的都可以）</button></span>
       <span class="hint" id="tplInfo"></span>
     </div>
     <div class="mp">
@@ -163,9 +163,9 @@
   <input type="file" id="xlFile" accept=".xlsx,.xlsm" class="hidden">
 </header>
 <div class="tplbar hidden" id="tplBar">
-  <b>第一次在這台電腦用：請先放入公司的空白提報單</b>
-  <span>選「他項提報單_公司樣板.xlsx」這個檔案，放一次就好。它只存在這台電腦，不會放到網路上。</span>
-  <button class="primary" id="bTpl">📂 選公司樣板檔</button>
+  <b>第一次在這台電腦用：要一份公司的提報單當底板</b>
+  <span>直接做步驟①放入上個月的報表，就會自動拿它當底板，不用另外選。也可以按右邊選公司給的表格，空白的、填過的都可以，舊的字和照片不會跟著出去。底板只存在這台電腦，不會放到網路上。</span>
+  <button class="primary" id="bTpl">📂 選公司的表格</button>
 </div>
 
 <section class="slots">
@@ -560,7 +560,9 @@ async function openExcelFile(file) {
     dispDate: t, sendDate: t, period: nextPeriod(P.period) || rocPeriod(t), photos: P.photos.map(() => null) };
   ensureSlots(r, P.photos.length);
   reports.push(r); await DB.put(r); cur = r; renderAll();
-  toast(`已打開「${file.name}」，改成 ${r.period} 的新報表。接著放這個月的照片`);
+  let auto = false; // 這台電腦還沒有底板：拿這份當底板
+  if (!TEMPLATE_B64) { try { await saveTemplate(await cleanTemplate(await file.arrayBuffer())); auto = true; } catch (e) {} }
+  toast(`已打開「${file.name}」，改成 ${r.period} 的新報表。${auto ? '也拿它當公司表格的底板了。' : ''}接著放這個月的照片`);
 }
 $('xlFile').onchange = () => { const f = $('xlFile').files[0]; $('xlFile').value = ''; if (f) openExcelFile(f); };
 $('slotXlIn').onchange = () => { const f = $('slotXlIn').files[0]; $('slotXlIn').value = ''; if (f) openExcelFile(f); };
@@ -878,6 +880,9 @@ function buildSheet2(xml, r, hasPics) {
     .replace(/<sheetData>[\s\S]*?<\/sheetData>/, `<sheetData>${rows.join('')}</sheetData>`);
   // 寬度縮成一頁寬；高度用分頁線控制（每 4 張一頁）
   if (!/<sheetPr/.test(xml)) xml = xml.replace(/<dimension /, '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ');
+  // 底板若是之前下載過的表，先拿掉上次加的設定、分頁線、照片，再重新加
+  xml = xml.replace(/<pageSetup [^>]*>/, m => m.replace(/ fitTo(Width|Height)="\d+"/g, ''))
+    .replace(/<rowBreaks[\s\S]*?<\/rowBreaks>/g, '').replace(/<rowBreaks[^>]*\/>/g, '').replace(/<drawing [^>]*\/>/g, '');
   xml = xml.replace(/<pageSetup ([^>]*?)scale="\d+" /, '<pageSetup $1').replace(/<pageSetup /, '<pageSetup fitToWidth="1" fitToHeight="0" ');
   let tail = '';
   if (pages > 1) { const brks = []; for (let g = 1; g < pages; g++) brks.push(`<brk id="${1 + 4 * g}" max="16383" man="1"/>`); tail += `<rowBreaks count="${brks.length}" manualBreakCount="${brks.length}">${brks.join('')}</rowBreaks>`; }
@@ -902,7 +907,7 @@ function picBox(dataURL) {
   });
 }
 async function exportXlsx() {
-  if (!TEMPLATE_B64) throw new Error('還沒放入公司的空白提報單。請先按上面黃色框的「選公司樣板檔」。');
+  if (!TEMPLATE_B64) throw new Error('還沒有公司表格的底板。請先做步驟①放入上個月的報表，或按上面黃色框的「選公司的表格」。');
   const r = resolveReport(cur);
   const zip = await JSZip.loadAsync(b64ToBytes(TEMPLATE_B64));
   const name1 = sheetName(r), name2 = name1 + '_執行情形';
@@ -974,17 +979,30 @@ function showTpl() {
   $('tplInfo').textContent = TEMPLATE_B64 ? '已經放好了，存在這台電腦。公司換新表格時才需要換。' : '還沒放。';
 }
 $('bTpl').onclick = $('bTpl2').onclick = () => { $('tplIn').value = ''; $('tplIn').click(); };
+// 任何一份提報單（空白或填過的）都可以當底板：下載時兩頁的字都會整份重寫，這裡只把舊照片拿掉
+async function cleanTemplate(buf) {
+  const zip = await JSZip.loadAsync(buf);
+  if (!zip.file('xl/worksheets/sheet1.xml') || !zip.file('xl/worksheets/sheet2.xml') || !zip.file('xl/workbook.xml')) throw new Error('這個檔案不是他項提報單的 Excel（要有兩頁：提報單、執行情形）');
+  for (const n of [1, 2]) {
+    const sp = `xl/worksheets/sheet${n}.xml`, rp = `xl/worksheets/_rels/sheet${n}.xml.rels`;
+    zip.file(sp, (await zip.file(sp).async('string')).replace(/<drawing [^>]*\/>/g, ''));
+    if (zip.file(rp)) zip.file(rp, (await zip.file(rp).async('string')).replace(/<Relationship [^>]*relationships\/drawing"[^>]*\/>/g, ''));
+  }
+  const keep = new Set(); // logo 在頁首（vmlDrawing），留著
+  for (const n of Object.keys(zip.files).filter(n => /^xl\/drawings\/_rels\/vmlDrawing\d+\.vml\.rels$/.test(n)))
+    for (const m of (await zip.file(n).async('string')).matchAll(/Target="[^"]*?([^"\/]+)"/g)) keep.add('xl/media/' + m[1]);
+  Object.keys(zip.files).forEach(n => { if (/^xl\/drawings\/(_rels\/)?drawing\d+\.xml(\.rels)?$/.test(n) || (/^xl\/media\/./.test(n) && !keep.has(n))) zip.remove(n); });
+  zip.file('[Content_Types].xml', (await zip.file('[Content_Types].xml').async('string')).replace(/<Override PartName="\/xl\/drawings\/drawing\d+\.xml"[^>]*\/>/g, ''));
+  return zip.generateAsync({ type: 'base64', compression: 'DEFLATE' });
+}
+async function saveTemplate(b64) {
+  try { localStorage.setItem('tahsiang-template', b64); } catch (e) { throw new Error('存不進這台電腦的瀏覽器'); }
+  TEMPLATE_B64 = b64; await loadLogo(); showTpl(); renderAll();
+}
 $('tplIn').onchange = async () => {
   const f = $('tplIn').files[0]; if (!f) return;
-  try {
-    const buf = new Uint8Array(await f.arrayBuffer());
-    const zip = await JSZip.loadAsync(buf);
-    if (!zip.file('xl/worksheets/sheet1.xml') || !zip.file('xl/workbook.xml')) throw new Error('這個檔案不是提報單的 Excel');
-    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    const b64 = btoa(bin);
-    try { localStorage.setItem('tahsiang-template', b64); } catch (e) { throw new Error('存不進這台電腦的瀏覽器'); }
-    TEMPLATE_B64 = b64; await loadLogo(); showTpl(); renderAll(); toast('公司樣板放好了');
-  } catch (e) { alert('放入失敗：' + (e.message || e)); }
+  try { await saveTemplate(await cleanTemplate(await f.arrayBuffer())); toast('公司表格的底板放好了'); }
+  catch (e) { alert('放入失敗：' + (e.message || e)); }
 };
 
 (async function init() {
