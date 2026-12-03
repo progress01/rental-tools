@@ -12,7 +12,7 @@
   main{max-width:640px;margin:0 auto;padding:32px 18px}
   h1{font-size:24px;margin:0 0 4px}
   p.sub{color:#5f676d;margin:0 0 24px}
-  a.tool{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #d6d9d3;border-radius:16px;padding:18px;text-decoration:none;color:inherit}
+  a.tool{margin-bottom:10px;display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #d6d9d3;border-radius:16px;padding:18px;text-decoration:none;color:inherit}
   a.tool:hover{border-color:#1c6b8f}
   a.tool img{width:64px;height:64px;border-radius:14px}
   a.tool b{font-size:19px;display:block}
@@ -25,6 +25,10 @@
   <p class="sub">資料都只存在你自己的手機或電腦裡，不會上傳到任何地方。</p>
   <a class="tool" href="send.html"><img src="icon-192.png" alt=""><span><b>📮 送信登記</b>送催繳信登記、一鍵傳簡訊、打電話、工作日誌</span></a>
   <a class="tool" href="log/"><img src="log/icon-192.png" alt=""><span><b>📝 工作日誌</b>點選組出日曆格式的工作紀錄，放上共享日曆或寄到信箱</span></a>
+  <h2 style="font-size:17px;margin:26px 0 8px;color:#5f676d">電腦用</h2>
+  <a class="tool" href="other.html"><span style="font-size:40px;width:64px;text-align:center">📄</span><span><b>他項提報單</b>放上個月的報表和這個月的照片，改一改就下載這個月的 Excel</span></a>
+  <a class="tool" href="merge.html"><span style="font-size:40px;width:64px;text-align:center">🧩</span><span><b>催收合併工具</b>把租金、管理費的催收表合併成一份，再放進送信登記</span></a>
+  <div class="note"><b>電腦上不用找檔案：</b>打開這一頁後按 <b>Ctrl + D</b> 加到書籤，以後點書籤就到這裡。也可以在 Chrome 右上角「⋮」→「投放、儲存及分享」→「建立捷徑」，桌面會多一個圖示。</div>
   <div class="note"><b>放到手機桌面：</b>用 Chrome 打開「送信登記」→ 右上角「⋮」→「加到主畫面」，桌面就會有圖示，點開跟 App 一樣，沒網路也能開。</div>
 </main>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
