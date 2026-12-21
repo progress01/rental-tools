@@ -163,7 +163,7 @@ details.tools summary{margin:4px 0;color:var(--ink);font-size:15px}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint" title="版本">v25・12/9</span><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint" title="版本">v26・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="dash"></div>
   <div id="pending"></div>
@@ -205,7 +205,8 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 S = Object.assign({ conf: JSON.parse(JSON.stringify(DEF)), use: {}, entries: [], cases: [] }, S || {});
 if (!Array.isArray(S.cases)) S.cases = [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠ 存不起來'); } };
+const saveRaw = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('⚠ 存不起來'); return false; } };
+const save = () => { if (saveRaw()) syncSoon(); }; // 有設定雲端同步的話，存完幾秒後在背景傳上去
 // 站／社區：第一層。每個站可以有自己的棟號（第二層），沒有的就直接打地址
 if (!Array.isArray(S.conf.sites) || !S.conf.sites.length) S.conf.sites = [{ name: S.conf.prefix || '新店機廠站', blds: ['153號', '161號'] }];
 const siteOf = n => S.conf.sites.find(s => s.name === n) || S.conf.sites[0];
@@ -508,6 +509,12 @@ function setSheet(msg) {
     <button id="sFav">⭐ 管理常用</button>
     <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">取消</button><button class="pri" id="sOk">儲存</button></div>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div class="lbl">☁ 雲端同步（手機和筆電用同一份）</div>
+    <div class="hint" id="sSyInfo">${SY.url ? `已連上雲端。${esc(syncLine())}` : '貼上雲端試算表的同步網址和密碼，這台和另一台就會自動對齊。沒有網路時照常記，有網路再補傳。'}</div>
+    <input id="sUrl" placeholder="同步網址（https://script.google.com/macros/s/…/exec）" value="${esc(SY.url)}">
+    <input id="sKey" placeholder="同步密碼" value="${esc(SY.key)}">
+    <div class="row" style="flex-wrap:wrap"><button class="pri" id="sSync" style="flex:1">${SY.url ? '☁ 立刻同步' : '☁ 連線並同步'}</button>${SY.url ? '<button id="sLink" style="flex:1">🔗 給另一台</button><button id="sOff">中斷</button>' : ''}</div>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <div class="lbl">整理舊資料（日曆、信箱上的不會動）</div>
     <button id="sTrash">🗑 垃圾桶（刪掉的可以還原）</button>
     <button id="sOld">🗑 刪掉 30 天以前、已經做完（_OK）的</button>
@@ -526,6 +533,16 @@ function setSheet(msg) {
     S.entries = S.entries.filter(e => !old.includes(e)); S.cases = S.cases.filter(c => !oldCases.includes(c)); save(); closeSheet(); renderList(); toast(`已移到垃圾桶 ${old.length} 筆，可以還原`); };
   $('sTour').onclick = () => { closeSheet(); startTour(); };
   $('sTrash').onclick = trashSheet;
+  $('sSync').onclick = async () => {
+    const u = $('sUrl').value.trim(), k = $('sKey').value.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('網址不對：要是 https://script.google.com/macros/s/… 開頭');
+    if (!k) return toast('請貼上同步密碼');
+    if (u !== SY.url || k !== SY.key) setSync(u, k);
+    $('sSync').textContent = '同步中…'; const ok = await syncNow();
+    if (ok) { closeSheet(); toast('☁ 同步好了'); } else { $('sSync').textContent = '☁ 再試一次'; $('sSyInfo').textContent = syncLine(); }
+  };
+  if ($('sLink')) $('sLink').onclick = () => { const l = syncLink(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('連結已複製。用 LINE 傳給自己，在另一台打開就設定好了（連結裡有密碼，不要傳給別人）'), () => copy(l)); };
+  if ($('sOff')) $('sOff').onclick = () => { const b = $('sOff'); if (!b.dataset.s) { b.dataset.s = 1; b.textContent = '再按一次中斷'; return; } setSync('', ''); closeSheet(); toast('已中斷雲端同步，這台的資料都還在'); };
   $('sOpts').onclick = () => optsSheet('items'); $('sFav').onclick = favSheet;
   $('sZ').querySelectorAll('[data-z]').forEach(b => b.onclick = () => { c.zoom = +b.dataset.z; save(); applyZoom(); $('sZ').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
   $('sOk').onclick = () => { const np = $('sP').value.trim(); if (np && c.sites[0] && c.sites[0].name === c.prefix) c.sites[0].name = np; c.prefix = np; c.me = $('sM').value.trim() || '毅'; c.email = $('sE').value.trim();
@@ -1292,7 +1309,116 @@ $('selDel').onclick = () => {
 if (S.cases.some(c => !isList(c) && Array.isArray(c.plan))) { S.cases.forEach(toList); save(); } // 舊的範本案子整理成清單卡片
 if (!Array.isArray(S.trash)) S.trash = [];
 { const n = S.trash.length; S.trash = S.trash.filter(t => Date.now() - t.at < TRASH_DAYS * 864e5); if (S.trash.length !== n) save(); } // 垃圾桶放超過 30 天的清掉
+/* ============ 雲端同步（Google 試算表＋GAS）：資料先存在這台，有網路時在背景跟雲端對齊 ============ */
+// 一筆紀錄、一件案子各自同步；同一筆兩邊都改過，以最後改的為準。刪掉的會傳「已刪除」讓另一台也刪。
+var SY = null; const SYKEY = KEY + '-sync', SPACE = BETA ? 'beta' : 'main';
+try { SY = JSON.parse(localStorage.getItem(SYKEY) || 'null'); } catch (e) { SY = null; }
+if (!SY || typeof SY !== 'object') SY = {};
+SY = { url: '', key: '', rev: 0, sh: {}, cur: {}, dirty: {}, last: 0, err: '', ...SY };
+const saveSY = () => { try { localStorage.setItem(SYKEY, JSON.stringify(SY)); } catch (e) {} };
+const hashOf = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ':' + str.length; };
+function setSync(url, key) { SY = { url, key, rev: 0, sh: {}, cur: {}, dirty: {}, last: 0, err: '' }; saveSY(); syncStatus(); }
+function syncRecs() {
+  const out = {};
+  S.entries.forEach(e => { out['e:' + e.id] = { kind: 'entry', id: e.id, data: e }; });
+  S.cases.forEach(c => { out['c:' + c.id] = { kind: 'case', id: c.id, data: c }; });
+  const { zoom, ...conf } = S.conf; out.conf = { kind: 'conf', id: 'conf', data: { conf, tpls: S.tpls, fav: S.fav } };
+  return out;
+}
+function markDirty(R) {
+  const now = Date.now();
+  for (const k in R) { const h = hashOf(JSON.stringify(R[k].data)); if (SY.cur[k] !== h) { SY.cur[k] = h; if (SY.sh[k] !== h) SY.dirty[k] = now; else delete SY.dirty[k]; } }
+  for (const k in SY.cur) if (!R[k]) { delete SY.cur[k]; if (SY.sh[k]) SY.dirty[k] = now; else delete SY.dirty[k]; }
+}
+const viewOfRec = r => { if (r.kind === 'entry') { const c = r.data.cid && caseOf(r.data.cid); return { caseTitle: c ? c.title : '' }; }
+  if (r.kind === 'case') { const c = r.data, p = prog(c); return { done: caseDone(c), progress: `${p.done}/${p.n}${c.info ? '　' + String(c.info).replace(/\n+/g, '；') : ''}` }; } return {}; };
+function applyRec(r) {
+  const k = r.k;
+  if (SY.dirty[k] && SY.dirty[k] > r.updatedAt) return false; // 這台有更新的改動，等一下傳上去
+  if (r.kind === 'entry' || r.kind === 'case') {
+    const arr = r.kind === 'entry' ? S.entries : S.cases, i = arr.findIndex(x => x.id === r.id);
+    if (r.deleted) { if (i >= 0) arr.splice(i, 1); }
+    else if (r.data) { if (i >= 0) arr[i] = r.data; else arr.push(r.data); }
+  } else if (r.kind === 'conf' && r.data && !r.deleted) {
+    S.conf = { ...S.conf, ...r.data.conf, zoom: S.conf.zoom };
+    if (Array.isArray(r.data.tpls)) S.tpls = r.data.tpls;
+    if (Array.isArray(r.data.fav)) S.fav = r.data.fav;
+  }
+  if (r.deleted) { delete SY.cur[k]; delete SY.sh[k]; } else { const h = hashOf(JSON.stringify(syncRecs()[k] ? syncRecs()[k].data : r.data)); SY.cur[k] = SY.sh[k] = h; }
+  delete SY.dirty[k]; return true;
+}
+async function callSync(op, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const res = await fetch(SY.url, { method: 'POST', body: JSON.stringify({ key: SY.key, space: SPACE, op, ...body }), redirect: 'follow', signal: ctl.signal });
+    const j = await res.json(); if (!j.ok) throw new Error(j.err || '雲端回傳錯誤'); return j;
+  } finally { clearTimeout(t); }
+}
+let syncing = false, syncAgain = false, syncTimer = 0, syncRetry = 0;
+function syncSoon() { if (!SY || !SY.url) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000); }
+function syncLine() {
+  if (!SY.url) return '';
+  if (syncing) return '同步中…';
+  if (SY.err) return (navigator.onLine === false ? '沒有網路，連上後會自動同步' : '⚠ 同步沒成功：' + SY.err + '（等一下會再試）');
+  const n = Object.keys(SY.dirty).length;
+  if (n) return `還有 ${n} 筆等著傳上雲端`;
+  if (!SY.last) return '還沒同步過';
+  const d = new Date(SY.last); return `☁ 已同步 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function syncStatus() {
+  const el = $('syncSt'); if (!el) return;
+  el.hidden = !SY.url; if (!SY.url) return;
+  el.textContent = syncing ? '☁ 同步中…' : SY.err ? (navigator.onLine === false ? '☁ 沒網路' : '☁ ⚠ 沒同步') : Object.keys(SY.dirty).length ? '☁ 待上傳' : '☁ 已同步';
+  el.title = syncLine();
+  el.style.color = SY.err ? '#b0392b' : '';
+}
+async function syncNow() {
+  if (!SY.url) return false;
+  if (syncing) { syncAgain = true; return false; }
+  syncing = true; syncStatus(); clearTimeout(syncRetry);
+  let changed = false, ok = false;
+  try {
+    const R = syncRecs(); markDirty(R);
+    const keys = Object.keys(SY.dirty);
+    for (let i = 0; i < keys.length; i += 200) {
+      const part = keys.slice(i, i + 200), sent = {};
+      const records = part.map(k => { const r = R[k], at = SY.dirty[k]; sent[k] = { at, h: SY.cur[k] };
+        return r ? { k, kind: r.kind, id: r.id, updatedAt: at, deleted: false, data: r.data, view: viewOfRec(r) } : { k, updatedAt: at, deleted: true }; });
+      const res = await callSync('push', { records });
+      part.forEach(k => { if (SY.dirty[k] !== sent[k].at) return; delete SY.dirty[k]; if (R[k]) SY.sh[k] = sent[k].h; else delete SY.sh[k]; });
+      (res.newer || []).forEach(r => { if (applyRec(r)) changed = true; });
+    }
+    const res = await callSync('pull', { since: SY.rev || 0 });
+    (res.records || []).forEach(r => { if (applyRec(r)) changed = true; });
+    SY.rev = Math.max(SY.rev || 0, res.rev || 0); SY.last = Date.now(); SY.err = ''; ok = true;
+  } catch (e) {
+    SY.err = e.name === 'AbortError' ? '雲端太久沒回應' : (e.message || String(e)).replace(/^Failed to fetch$/, '連不上雲端');
+    syncRetry = setTimeout(syncNow, 60000);
+  }
+  syncing = false; saveSY();
+  if (changed) { saveRaw(); renderList(); }
+  syncStatus();
+  if (syncAgain) { syncAgain = false; syncSoon(); }
+  return ok;
+}
+const syncLink = () => location.href.split('#')[0] + '#sync=' + encodeURIComponent(btoa(unescape(encodeURIComponent(SY.url + '\n' + SY.key))));
+// 另一台傳來的連結：#sync=…，打開就設定好
+function takeSyncHash() {
+  const m = location.hash.match(/^#sync=(.+)$/); if (!m) return false;
+  let ok = false;
+  try { const [u, k] = decodeURIComponent(escape(atob(decodeURIComponent(m[1])))).split('\n'); if (u && k) { if (u !== SY.url || k !== SY.key) setSync(u, k); ok = true; setTimeout(() => toast('☁ 雲端同步設定好了，開始同步'), 300); } } catch (e) {}
+  if (!ok) setTimeout(() => toast('連結不完整，請再複製一次'), 300);
+  history.replaceState(history.state, '', location.href.split('#')[0]);
+  return ok;
+}
+takeSyncHash();
+addEventListener('hashchange', () => { if (takeSyncHash()) syncNow(); });
+$('syncSt').onclick = () => { toast(syncLine()); syncNow(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+addEventListener('online', () => syncNow());
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 180000);
 renderList();
+syncStatus(); if (SY.url) setTimeout(syncNow, 500);
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) Promise.resolve().catch(() => {});
 </script>
 </body>
