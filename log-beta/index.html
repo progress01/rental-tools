@@ -167,12 +167,23 @@ header .ver,#syncSt{white-space:nowrap}
 #syncSt{font-size:14px}
 @media (max-width:480px){header{gap:6px}header h1{font-size:19px}header .ver{display:none}header .badge{white-space:nowrap}}
 @media (min-width:900px){body{font-size:17px}}
+/* 筆電、電腦（寬螢幕）：左邊是每天的紀錄，右邊是案子；跳出的視窗放在中間 */
+@media (min-width:1100px){
+  .wrap{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;
+    grid-template-areas:"loc loc" "dash dash" "pend cases" "days cases" "again cases" ". cases";grid-template-rows:auto auto auto auto auto 1fr}
+  #locBar{grid-area:loc} #dash{grid-area:dash} #pending{grid-area:pend} #days{grid-area:days} #again{grid-area:again}
+  #cases{grid-area:cases;position:sticky;top:70px;max-height:calc(100vh - 160px);overflow:auto;padding-right:4px}
+  header,.abar{padding-left:max(14px,calc((100% - 1240px) / 2 + 14px));padding-right:max(14px,calc((100% - 1240px) / 2 + 14px))}
+  .abar{justify-content:center}
+  .sheet{align-items:center}
+  .sheet .box{border-radius:18px;max-height:85vh}
+}
 .locbar{background:var(--warn-soft);border:1.5px solid #e3b341;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .locbar b{font-size:18px}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v27・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v28・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar"></div>
   <div id="dash"></div>
@@ -530,7 +541,7 @@ function setSheet(msg) {
   openSheet(`<h3 style="margin:0">⚙ 設定</h3>${msg ? `<div class="badge" style="font-size:14px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v27・12/21${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v28・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
