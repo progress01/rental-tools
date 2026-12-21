@@ -185,10 +185,28 @@ a.toolk .ic{font-size:30px;width:40px;text-align:center}
 a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 @media (max-width:480px){#bTools .tl{display:none}}
 #bSet,#bTools{white-space:nowrap}
+.tplV{z-index:16}
+.tdwrap{flex:1;overflow:auto;display:grid;grid-template-columns:1fr;gap:16px;padding:14px max(14px,calc((100% - 1100px) / 2 + 14px));align-content:start}
+@media (min-width:1000px){.tdwrap{grid-template-columns:280px minmax(0,1fr)}.tdside{position:sticky;top:0}}
+.tdside{display:flex;flex-direction:column;gap:8px}
+.tdlist{display:flex;flex-direction:column;gap:6px}
+.tdl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-size:17px}
+.tdl.on{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--accent-soft)}
+.tded{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tdrows{display:flex;flex-direction:column;gap:6px}
+.tdr{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.tdr .tdn{font-weight:900;color:var(--muted);text-align:center}
+.tdr select{font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tdc.on{background:var(--cal-soft);color:var(--cal);border-color:var(--cal)}
+.tdmv{display:flex;gap:4px}
+@media (max-width:640px){.tdr{display:flex;flex-wrap:wrap}.tdr .tdn{width:22px}.tdr input{flex:1 1 calc(100% - 34px);min-width:0}.tdr .tdc{flex:0 0 auto;margin-left:28px}.tdr select{flex:1 1 90px;min-width:0}.tdr .tdmv{margin-left:auto}}
+.tplV .top{padding-left:max(14px,calc((100% - 1100px) / 2 + 14px));padding-right:max(14px,calc((100% - 1100px) / 2 + 14px))}
+.tdprev{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;font-size:16px}
+.tdp.alt{padding-left:14px;border-left:3px solid var(--warn)}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v29・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v30・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar"></div>
   <div id="dash"></div>
@@ -201,6 +219,7 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 <div class="tour" id="tour" hidden><div class="hole" id="tourHole"></div><div class="tip" id="tourTip"></div></div>
 <div class="selbar" id="selbar" hidden><span id="selN" style="flex:1">已選 0 筆</span><button id="selCancel">取消</button><button class="del" id="selDel" disabled>🗑 刪除</button></div>
 <div class="caseV" id="caseV" hidden></div>
+<div class="caseV tplV" id="tplV" hidden></div>
 <div class="comp" id="builder" hidden></div>
 <div class="bigEd" id="bigEd" hidden><div class="bar"><button id="beX">取消</button><b id="beT"></b><button class="pri" id="beOk">✓ 好了</button></div><textarea id="beTa"></textarea></div>
 <div class="sheet" id="sheet" hidden><div class="box" id="box"></div></div>
@@ -545,8 +564,9 @@ function setSheet(msg) {
   const c = S.conf;
   openSheet(`<h3 style="margin:0">⚙ 設定</h3>${msg ? `<div class="badge" style="font-size:14px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <button id="sTour">📖 再看一次操作教學</button>
+    <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v29・12/21${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v30・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -581,6 +601,7 @@ function setSheet(msg) {
     S.entries = S.entries.filter(e => !old.includes(e)); S.cases = S.cases.filter(c => !oldCases.includes(c)); save(); closeSheet(); renderList(); toast(`已移到垃圾桶 ${old.length} 筆，可以還原`); };
   $('sTour').onclick = () => { closeSheet(); startTour(); };
   $('sLoc').onclick = locSheet;
+  $('sTpl').onclick = () => { closeSheet(); openTpl(); };
   $('sTrash').onclick = trashSheet;
   $('sSync').onclick = async () => {
     const u = $('sUrl').value.trim(), k = $('sKey').value.trim();
@@ -786,6 +807,116 @@ function favSheet() {
 // 🔧 管理按鈕選項：一類一頁，選項是一顆一顆的，✕ 刪掉、下面加新的
 // 站／社區：新增、刪除、設定每個站的棟號（用、分開；不填＝直接打地址）
 // 換工作地點：新的地方放第一個（記一筆預設用它），舊的可以留著或從按鈕拿掉，舊紀錄都不會動
+/* ============ 📐 設計範本：案子要做哪些步驟。套用範本開案子，就是照這個流程列出清單 ============ */
+// 範本：{ id, name, title（案子名稱，{地點} 會換成地點）, info（開案要先填的資料）, items:[{ t 這一步, cal 要約時間, alt 二選一的組 A/B/C }], steps（舊格式文字，給舊版用）}
+function tplItems(tp) {
+  if (!tp) return [];
+  if (Array.isArray(tp.items)) return tp.items.map(i => ({ t: i.t, cal: !!i.cal, alt: i.alt || '' }));
+  const out = [], L = 'ABCDEFGH'; let g = 0;
+  (tp.steps || []).map(tplLabel).filter(Boolean).forEach(x => { const ps = x.split('｜').map(t => t.trim()).filter(Boolean); const a = ps.length > 1 ? L[g++ % 8] : ''; ps.forEach(t => out.push({ t, cal: false, alt: a })); });
+  return out;
+}
+function tplSteps(items) {
+  const P = S.conf.prefix, me = S.conf.me, out = [];
+  items.filter(i => i.t.trim()).forEach((i, k, a) => { const pv = a[k - 1]; if (i.alt && pv && pv.alt === i.alt) out[out.length - 1] += '｜' + i.t.trim(); else out.push(i.t.trim()); });
+  return out.map(x => `${P}${PLACE_TOKEN}，${x}_${me}`);
+}
+function tplFromList(name, title, c) {
+  const L = 'ABCDEFGH', gm = {}; let g = 0;
+  const items = c.list.map(i => ({ t: i.t, cal: !!i.cal, alt: i.alt ? (gm[i.alt] = gm[i.alt] || L[g++ % 8]) : '' }));
+  return { id: uid(), name, title, info: '', items, steps: tplSteps(items) };
+}
+let TD = null, tdSel = null, tdTimer = 0; // TD：正在改的範本（草稿）
+function openTpl(id) {
+  tdSel = id && S.tpls.find(t => t.id === id) ? id : (innerWidth >= 1000 && S.tpls[0] ? S.tpls[0].id : null);
+  TD = tdSel ? draftOf(S.tpls.find(t => t.id === tdSel)) : null;
+  $('tplV').hidden = false; renderTpl();
+}
+function closeTpl() { tdFlush(); $('tplV').hidden = true; TD = null; renderList(); }
+const draftOf = tp => ({ id: tp.id, name: tp.name, title: tp.title || (PLACE_TOKEN + ' ' + tp.name), info: tp.info || '', items: tplItems(tp) });
+function tdSave() { clearTimeout(tdTimer); tdTimer = setTimeout(tdFlush, 500); tdNote('…'); }
+function tdFlush() {
+  clearTimeout(tdTimer); if (!TD) return;
+  const name = TD.name.trim();
+  if (!name) return tdNote('寫了範本名稱才會存');
+  if (S.tpls.some(t => t.id !== TD.id && t.name === name)) return tdNote('已經有同名的範本，換一個名稱才會存');
+  const items = TD.items.filter(i => i.t.trim()).map(i => ({ t: i.t.trim(), cal: !!i.cal, alt: i.alt || '' }));
+  const tp = { id: TD.id, name, title: TD.title.trim() || PLACE_TOKEN + ' ' + name, info: TD.info.replace(/\s+$/, ''), items, steps: tplSteps(items) };
+  const i = S.tpls.findIndex(t => t.id === TD.id); if (i >= 0) S.tpls[i] = tp; else S.tpls.push(tp);
+  tdSel = TD.id; save(); tdNote('✓ 已自動存好'); renderTplList();
+}
+function tdNote(t) { const el = $('tdNote'); if (el) el.textContent = t; }
+function tdPreview() {
+  const el = $('tdPrev'); if (!el || !TD) return;
+  const items = TD.items.filter(i => i.t.trim());
+  el.innerHTML = items.length ? items.map((i, k) => { const pv = items[k - 1], grp = i.alt && !(pv && pv.alt === i.alt);
+    return `${grp ? `<div class="hint" style="margin-top:4px">二選一（${i.alt}）：做其中一個，用不到的劃掉</div>` : ''}<div class="tdp ${i.alt ? 'alt' : ''}">☐ ${esc(i.t)}${i.cal ? ' <span class="cbadge">📅 要約時間</span>' : ''}</div>`; }).join('')
+    + (TD.info.trim() ? `<div class="lbl" style="margin-top:8px">開案時資料欄會先帶入</div><div class="cinfo">${TD.info.split('\n').map(esc).join('<br>')}</div>` : '')
+    : '<p class="hint">還沒有步驟。</p>';
+}
+function renderTplList() {
+  const el = $('tdList'); if (!el) return;
+  el.innerHTML = S.tpls.map(t => `<button class="tdl ${t.id === tdSel ? 'on' : ''}" data-tdo="${t.id}"><b>${esc(t.name)}</b><span class="hint">${tplItems(t).length} 步${S.cases.some(c => c.tpl === t.name) ? `・${S.cases.filter(c => c.tpl === t.name).length} 件案子用過` : ''}</span></button>`).join('')
+    || '<p class="hint">還沒有範本。</p>';
+  el.querySelectorAll('[data-tdo]').forEach(b => b.onclick = () => { tdFlush(); tdSel = b.dataset.tdo; TD = draftOf(S.tpls.find(t => t.id === tdSel)); renderTpl(); });
+}
+function renderTpl() {
+  const wide = innerWidth >= 1000, showList = wide || !TD, showEd = !!TD;
+  $('tplV').innerHTML = `<div class="top"><button class="pri backbtn" id="tdBack">${!wide && TD ? '← 範本列表' : '← 回首頁'}</button><b style="flex:1;font-size:17px">📐 設計範本</b></div>
+    <div class="tdwrap">
+      ${showList ? `<aside class="tdside"><div class="hint">範本＝一種案子固定要做的步驟。開案子時選範本，清單就照這個流程列好。改範本不會動到已經開好的案子。</div>
+        <div id="tdList" class="tdlist"></div><button class="pri" id="tdNew">＋ 新範本</button></aside>` : ''}
+      ${showEd ? `<section class="tded">
+        <div class="lbl">範本名稱</div><input id="tdName" value="${esc(TD.name)}" placeholder="例：續租、退租點交、修繕流程">
+        <div class="lbl">案子名稱怎麼取（「{地點}」會換成開案時填的地點）</div><input id="tdTitle" value="${esc(TD.title)}" placeholder="例：{地點} 續租">
+        <div class="lbl">開案時要先填的資料（一行一個，不用打勾的，例如會議日、租期）</div><textarea id="tdInfo" rows="3" placeholder="會議日：&#10;新租期：">${esc(TD.info)}</textarea>
+        <div class="lbl" style="display:flex;align-items:center"><span style="flex:1">步驟（照做的順序）</span><button class="link" id="tdPaste">📋 一次貼上很多步</button></div>
+        <div id="tdRows" class="tdrows">${TD.items.map((it, i) => `<div class="tdr">
+          <span class="tdn">${i + 1}</span>
+          <input data-ti="${i}" value="${esc(it.t)}" placeholder="這一步要做什麼，例：約點交時間">
+          <button class="sm tdc ${it.cal ? 'on' : ''}" data-tc="${i}" title="這一步要約時間、上日曆">📅 ${it.cal ? '要約時間' : '不用約'}</button>
+          <select data-ta="${i}" title="看情況只做其中一個的步驟，選同一組">${['', 'A', 'B', 'C'].map(a => `<option value="${a}" ${it.alt === a ? 'selected' : ''}>${a ? '二選一 ' + a : '一定要做'}</option>`).join('')}</select>
+          <span class="tdmv"><button class="sm" data-tu="${i}" ${i ? '' : 'disabled'} aria-label="往上">↑</button><button class="sm" data-tw="${i}" ${i < TD.items.length - 1 ? '' : 'disabled'} aria-label="往下">↓</button><button class="sm" data-tx="${i}" aria-label="刪掉這一步" style="color:#b0392b">✕</button></span></div>`).join('')}</div>
+        <button id="tdAdd">＋ 加一步</button>
+        <div class="lbl">套用後的清單會長這樣</div><div id="tdPrev" class="tdprev"></div>
+        <div class="row" style="flex-wrap:wrap"><span class="hint" id="tdNote" style="flex:1"></span><button id="tdCopy">⧉ 複製一份</button><button id="tdDel" style="color:#b0392b">🗑 刪除範本</button>${wide ? '' : '<button class="pri" id="tdDone">完成</button>'}</div>
+      </section>` : ''}
+    </div>`;
+  renderTplList(); tdPreview();
+  $('tdBack').onclick = () => { if (!wide && TD) { tdFlush(); TD = null; renderTpl(); } else closeTpl(); };
+  if ($('tdNew')) $('tdNew').onclick = () => { tdFlush(); TD = { id: uid(), name: '', title: PLACE_TOKEN + ' ', info: '', items: [{ t: '', cal: false, alt: '' }] }; tdSel = TD.id; renderTpl(); $('tdName').focus(); tdNote('寫了範本名稱才會存'); };
+  if (!TD) return;
+  const q = sel => $('tplV').querySelectorAll(sel), re = () => { tdSave(); renderTpl(); };
+  $('tdName').oninput = () => { const old = TD.name; TD.name = $('tdName').value; if (!TD.title.trim() || TD.title.trim() === (PLACE_TOKEN + ' ' + old).trim()) { TD.title = PLACE_TOKEN + ' ' + TD.name; $('tdTitle').value = TD.title; } tdSave(); };
+  $('tdTitle').oninput = () => { TD.title = $('tdTitle').value; tdSave(); };
+  $('tdInfo').oninput = () => { TD.info = $('tdInfo').value; tdSave(); tdPreview(); };
+  q('[data-ti]').forEach(x => { x.oninput = () => { TD.items[+x.dataset.ti].t = x.value; tdSave(); tdPreview(); };
+    x.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); const i = +x.dataset.ti; TD.items.splice(i + 1, 0, { t: '', cal: false, alt: '' }); re(); const n = $('tplV').querySelector(`[data-ti="${i + 1}"]`); if (n) n.focus(); } }; });
+  q('[data-tc]').forEach(b => b.onclick = () => { const it = TD.items[+b.dataset.tc]; it.cal = !it.cal; re(); });
+  q('[data-ta]').forEach(x => x.onchange = () => { TD.items[+x.dataset.ta].alt = x.value; re(); });
+  q('[data-tu]').forEach(b => b.onclick = () => { const i = +b.dataset.tu; [TD.items[i - 1], TD.items[i]] = [TD.items[i], TD.items[i - 1]]; re(); });
+  q('[data-tw]').forEach(b => b.onclick = () => { const i = +b.dataset.tw; [TD.items[i + 1], TD.items[i]] = [TD.items[i], TD.items[i + 1]]; re(); });
+  q('[data-tx]').forEach(b => b.onclick = () => { TD.items.splice(+b.dataset.tx, 1); re(); });
+  $('tdAdd').onclick = () => { TD.items.push({ t: '', cal: false, alt: '' }); renderTpl(); const n = $('tplV').querySelector(`[data-ti="${TD.items.length - 1}"]`); if (n) n.focus(); };
+  $('tdPaste').onclick = () => {
+    openSheet(`<h3 style="margin:0">📋 一次貼上很多步</h3><div class="hint">一行一步，從 Excel、LINE、記事本複製過來都可以。前面的「1.」「一、」「-」會自動拿掉；整行後面寫「（約）」或「上日曆」，會設成要約時間。</div>
+      <textarea id="tpT" rows="8" placeholder="通知續租&#10;約點交時間、做點交資料（約）&#10;簽約"></textarea>
+      <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">取消</button><button class="pri" id="tpOk2">加到最後面</button></div>`);
+    $('tpOk2').onclick = () => {
+      const lines = $('tpT').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return toast('先貼上步驟');
+      TD.items = TD.items.filter(i => i.t.trim());
+      lines.forEach(l => { let t = l.replace(/^(\d+|[一二三四五六七八九十]+)[\.、．)）\s]+/, '').replace(/^[-*•‧・]\s*/, '').split('\t')[0].trim(); const cal = /（約）|\(約\)|上日曆/.test(t); t = t.replace(/（約）|\(約\)/g, '').trim(); if (t) TD.items.push({ t, cal, alt: '' }); });
+      closeSheet(); re(); toast(`加了 ${lines.length} 步`);
+    };
+  };
+  $('tdCopy').onclick = () => { tdFlush(); const base = TD.name.trim() || '範本'; let n = base + '（複製）', k = 2; while (S.tpls.some(t => t.name === n)) n = `${base}（複製 ${k++}）`;
+    TD = { ...JSON.parse(JSON.stringify(TD)), id: uid(), name: n }; tdFlush(); renderTpl(); toast('複製好了，可以改名稱'); };
+  $('tdDel').onclick = () => { const b = $('tdDel'); if (!b.dataset.s) { b.dataset.s = 1; b.textContent = '再按一次刪掉（放進垃圾桶）'; return; }
+    const tp = S.tpls.find(t => t.id === TD.id); if (tp) toTrash('tpl', tp); S.tpls = S.tpls.filter(t => t.id !== TD.id); save();
+    TD = null; tdSel = null; if (innerWidth >= 1000 && S.tpls[0]) { tdSel = S.tpls[0].id; TD = draftOf(S.tpls[0]); } renderTpl(); toast('範本移到垃圾桶了，可以還原'); };
+  if ($('tdDone')) $('tdDone').onclick = () => { tdFlush(); TD = null; renderTpl(); };
+}
 // 切換到其他工具（送信登記、提報單…）：切過去不影響這裡的資料
 function toolsSheet() {
   openSheet(`<h3 style="margin:0">🧰 其他工具</h3><div class="hint">切過去不會影響工作日誌的資料，回來時一樣在這裡。</div>
@@ -874,12 +1005,14 @@ function toTrash(kind, data, extra = {}) {
 }
 function trashLabel(t) {
   if (t.kind === 'case') return `📁 案子「${t.data.title}」${(t.entries || []).length ? `（連同 ${t.entries.length} 筆紀錄）` : ''}`;
+  if (t.kind === 'tpl') return `📐 範本「${t.data.name}」`;
   if (t.kind === 'item') return `清單的一項「${t.data.t}」（${t.title || '案子'}）`;
   return `${t.data.d ? md(t.data.d) + '（' + wd(t.data.d) + '）　' : ''}${t.data.text}${t.data.ok ? '_OK' : ''}`;
 }
 function restoreTrash(t) {
   if (t.kind === 'entry') { const e = t.data; if (e.cid && !caseOf(e.cid)) delete e.cid; if (!find(e.id)) S.entries.push(e); }
   else if (t.kind === 'case') { if (!caseOf(t.data.id)) S.cases.unshift(t.data); (t.entries || []).forEach(e => { if (!find(e.id)) S.entries.push(e); }); }
+  else if (t.kind === 'tpl') { if (S.tpls.some(x => x.name === t.data.name)) t.data.name += '（還原）'; S.tpls.push(t.data); }
   else if (t.kind === 'item') { const c = caseOf(t.cid); if (!c || !isList(c)) { toast('那件案子已經不在了，先還原那件案子'); return false; } if (!c.list.some(i => i.id === t.data.id)) c.list.splice(Math.min(t.idx ?? c.list.length, c.list.length), 0, t.data); }
   S.trash = S.trash.filter(x => x !== t); return true;
 }
@@ -979,7 +1112,7 @@ function itemStatus(it) {
   const e = itemEntry(it);
   if (e && e.ok) return `✓ ${md(e.okAt || e.d)} 做完`;
   if (e) return `預計 ${md(e.d)}（${wd(e.d)}）${e.d < today() ? '・過期了' : e.d === today() ? '・今天' : ''}${e.cal ? '　📅已上日曆' : ''}`;
-  return '還沒排日期';
+  return '還沒排日期' + (it.cal ? '・📅 這一項要約時間' : '');
 }
 // 舊的（v20 起）範本案子：已建的步驟＋範本還沒排的，整理成一張清單
 function toList(c) {
@@ -1004,7 +1137,9 @@ function defaultTpls() {
 if (!Array.isArray(S.tpls)) S.tpls = defaultTpls();
 // 修繕流程（照流程圖）：來源 → 問品項、約內約外 → 聯絡住戶（現勘或請提供照片）→ 照片遠中近 → 簡單的德哥修／複雜的找廠商 → 完成、公司登記
 // 「A｜B」是分岔：到那一步兩個都會列出來，選一個
-if (!S.tpls.some(t => t.name === '修繕流程')) {
+if (S.tpls.some(t => t.name === '修繕流程')) S.conf.tplSeeded = 1;
+if (!S.conf.tplSeeded && !S.tpls.some(t => t.name === '修繕流程')) {
+  S.conf.tplSeeded = 1;
   const P = S.conf.prefix, me = S.conf.me;
   S.tpls.unshift({ id: uid(), name: '修繕流程', title: '{地點} 修繕', steps: ['詢問修繕品項、約內約外', '聯絡住戶（現勘或請提供照片）', '取得照片（遠、中、近）', '德哥修繕｜聯絡廠商（看品項）', '修繕完成、公司登記（修繕前後照片）'].map(x => `${P}{地點}，${x}_${me}`) });
   save();
@@ -1047,12 +1182,13 @@ function renderCases() {
   const G = [...groups.entries()].map(([g, cs]) => ({ g, cs: cs.slice().sort((a, b) => rank[caseState(a).k] - rank[caseState(b).k]), open: cs.filter(c => !caseDone(c)).length }))
     .sort((a, b) => (b.open > 0) - (a.open > 0));
   const nOpen = S.cases.filter(c => !caseDone(c)).length;
-  $('cases').innerHTML = `<h2 style="display:flex;align-items:center"><span style="flex:1">📁 案子（還沒完成 ${nOpen}）</span><button class="link" id="bCase">＋ 開新案子</button></h2>
+  $('cases').innerHTML = `<h2 style="display:flex;align-items:center"><span style="flex:1">📁 案子（還沒完成 ${nOpen}）</span><button class="link" id="bTplD">📐 範本</button><button class="link" id="bCase">＋ 開新案子</button></h2>
     ${G.map(({ g, cs, open }) => { const shut = grpUI['c|' + g], showDone = grpUI['d|' + g], live = cs.filter(c => !caseDone(c)), dn = cs.filter(caseDone);
       return `<div class="cg"><button class="gh" data-g="${esc(g)}"><span style="flex:1">${esc(g)}</span><span class="hint">${open ? `還沒完成 ${open}` : '都完成了'}</span><span class="chev">${shut ? '›' : '⌄'}</span></button>
         ${shut ? '' : `<div class="cl">${live.map(caseRow).join('')}${dn.length ? (showDone ? dn.map(caseRow).join('') + `<button class="link gd" data-gd="${esc(g)}">收起已完成的</button>` : `<button class="link gd" data-gd="${esc(g)}">已完成 ${dn.length} 件 ›</button>`) : ''}</div>`}</div>`; }).join('')
       || '<p class="hint">有好幾個步驟的事（例如續租、退租點交、修繕），可以開成一件案子：選範本就會列出一張清單，一項一項打勾。</p>'}`;
   $('bCase').onclick = () => newCaseSheet();
+  $('bTplD').onclick = () => openTpl();
   $('cases').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const k = 'c|' + b.dataset.g; grpUI[k] = !grpUI[k]; saveGrp(); renderCases(); });
   $('cases').querySelectorAll('[data-gd]').forEach(b => b.onclick = () => { const k = 'd|' + b.dataset.gd; grpUI[k] = !grpUI[k]; saveGrp(); renderCases(); });
   $('cases').querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { const id = b.dataset.cx; expCase = expCase === id ? null : id; renderCases();
@@ -1217,11 +1353,12 @@ function newCaseSheet(opt = {}) {
   const stepsFrom = () => {
     if (src && isList(src)) return src.list.map(i => '{地點}，' + i.t + '_');
     if (src) return stepsOf(src).map(e => src.place ? e.text.split(src.place).join(PLACE_TOKEN) : e.text);
-    const tp = S.tpls.find(x => x.id === tplId); return tp ? tp.steps.slice() : [];
+    const tp = S.tpls.find(x => x.id === tplId); return tp ? tplSteps(tplItems(tp)) : [];
   };
+  let infoFill = '';
   openSheet(`<h3 style="margin:0">${src ? '⧉ 複製成新案子' : '📁 開新案子'}</h3>
     ${src ? `<div class="hint">從「${esc(src.title)}」複製 ${stepsOf(src).length} 個步驟，地點換成新的；複製出來的是獨立的一份，改這件不會影響原本那件。</div>` :
-      `<div class="lbl">用範本（可不選）</div><div class="chips" id="ncT"><button class="chip on" data-tp="">不用範本（自由卡片）</button><button class="chip" data-tp="__list">空白清單</button>${S.tpls.map(x => `<button class="chip" data-tp="${x.id}">${esc(x.name)}</button>`).join('')}</div>`}
+      `<div class="lbl">用範本（可不選）</div><div class="chips" id="ncT"><button class="chip on" data-tp="">不用範本（自由卡片）</button><button class="chip" data-tp="__list">空白清單</button><button class="chip add" id="ncTd">📐 設計範本</button>${S.tpls.map(x => `<button class="chip" data-tp="${x.id}">${esc(x.name)}</button>`).join('')}</div>`}
     <div class="lbl">在哪裡（站／社區）</div><div class="chips" id="ncS">${siteNames().map(n => `<button class="chip" data-ns="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip add" id="ncSO">＋ 其他地方</button></div>
     <input id="ncSN" placeholder="地方名稱，例：美河市、某某社區、某某管委會" hidden>
     <div class="chips" id="ncB"></div>
@@ -1239,7 +1376,11 @@ function newCaseSheet(opt = {}) {
   const curSite = () => !$('ncSN').hidden ? $('ncSN').value.trim() : ncSite;
   const autoName = () => { const tp = S.tpls.find(x => x.id === tplId), cs = curSite(), pl = ((cs && cs !== siteNames()[0] ? cs + ' ' : '') + $('ncP').value.trim()).trim();
     if (src) { $('ncN').value = (src.place ? src.title.split(src.place).join(pl) : src.title); } else if (tp && !$('ncN').dataset.typed) $('ncN').value = tp.title.split(PLACE_TOKEN).join(pl).trim(); };
-  if ($('ncT')) $('ncT').querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { tplId = b.dataset.tp; $('ncT').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); autoName(); prev(); });
+  if ($('ncT')) $('ncT').querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { tplId = b.dataset.tp; $('ncT').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+    const tp = S.tpls.find(x => x.id === tplId), cur = $('ncInfo').value; // 範本有「開案要先知道的資料」：帶進資料欄
+    if (!cur.trim() || cur === infoFill) { infoFill = tp && tp.info ? tp.info : ''; $('ncInfo').value = infoFill; }
+    autoName(); prev(); });
+  if ($('ncTd')) $('ncTd').onclick = () => { closeSheet(); openTpl(tplId && tplId !== '__list' ? tplId : null); };
   $('ncP').oninput = () => { autoName(); prev(); };
   // 地方：已有的站／社區，或「＋ 其他地方」打新的名字（建立時會存起來，下次直接點）
   let ncSite = src && src.site && siteNames().includes(src.site) ? src.site : (S.conf.lastSite && siteNames().includes(S.conf.lastSite)) ? S.conf.lastSite : siteNames()[0];
@@ -1268,7 +1409,7 @@ function newCaseSheet(opt = {}) {
     S.conf.lastSite = site;
     if (asList()) { // 清單卡片：範本的每一項都列出來，先不排日期
       const c = { id: uid(), title: name, site, place: pl, item: it, info: $('ncInfo').value.trim() || undefined, created: today(), tpl: tplId && tplId !== '__list' ? (S.tpls.find(x => x.id === tplId) || {}).name : undefined,
-        list: src ? src.list.map(i => ({ id: uid(), t: i.t, alt: i.alt })) : tplId === '__list' ? [] : itemsFromSteps(stepsFrom()) };
+        list: src ? src.list.map(i => ({ id: uid(), t: i.t, alt: i.alt, cal: i.cal })) : tplId === '__list' ? [] : tplItems(S.tpls.find(x => x.id === tplId)).map(i => ({ id: uid(), t: i.t, alt: i.alt ? 'g' + i.alt : undefined, cal: i.cal || undefined })) };
       S.cases.unshift(c); expCase = c.id; save(); closeSheet(); renderList(); openCase(c.id); return toast('清單卡片建好了');
     }
     const L = stepsFrom().map(tplLabel).filter(Boolean);
@@ -1294,7 +1435,7 @@ function saveTplSheet(c) {
     <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">取消</button><button class="pri" id="tpOk">存起來</button></div>`);
   $('tpOk').onclick = () => { const n = $('tpN').value.trim(); if (!n) return toast('請寫範本名稱');
     const tok = s => c.place ? s.split(c.place).join(PLACE_TOKEN) : s;
-    S.tpls = S.tpls.filter(x => x.name !== n); S.tpls.push({ id: uid(), name: n, title: tok(c.title), steps: isList(c) ? listToSteps(c) : st.map(e => tok(e.text)) });
+    S.tpls = S.tpls.filter(x => x.name !== n); S.tpls.push(isList(c) ? tplFromList(n, tok(c.title), c) : { id: uid(), name: n, title: tok(c.title), steps: st.map(e => tok(e.text)) });
     save(); closeSheet(); toast('已存成範本「' + n + '」'); };
 }
 // 把一行放進某件案子（回溯：之後從這一行就能點回案子）
@@ -1346,7 +1487,7 @@ let tourI = 0, tourList = [];
 /* ============ 手機的「返回」：先關掉最上面的畫面，不會直接離開工作日誌 ============ */
 let guard = false;
 function ensureGuard() { if (!guard) { try { history.pushState({ wl: 1 }, ''); guard = true; } catch (e) {} } }
-const anyOpen = () => ['tour', 'bigEd', 'sheet', 'builder', 'caseV'].some(id => !$(id).hidden);
+const anyOpen = () => ['tour', 'bigEd', 'sheet', 'builder', 'tplV', 'caseV'].some(id => !$(id).hidden);
 new MutationObserver(() => { if (anyOpen()) ensureGuard(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 addEventListener('popstate', () => {
   guard = false;
@@ -1354,6 +1495,7 @@ addEventListener('popstate', () => {
   else if (!$('bigEd').hidden) $('beX').click();
   else if (!$('sheet').hidden) closeSheet();
   else if (!$('builder').hidden) { if (step > 0) { step--; renderBuilder(); } else closeComposer(); }
+  else if (!$('tplV').hidden) closeTpl();
   else if (!$('caseV').hidden) closeCase();
   if (anyOpen()) ensureGuard();
 });
