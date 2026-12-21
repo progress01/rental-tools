@@ -203,10 +203,14 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 .tplV .top{padding-left:max(14px,calc((100% - 1100px) / 2 + 14px));padding-right:max(14px,calc((100% - 1100px) / 2 + 14px))}
 .tdprev{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;font-size:16px}
 .tdp.alt{padding-left:14px;border-left:3px solid var(--warn)}
+.tdr.joinhead{border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:var(--warn);border-bottom-style:dashed;background:var(--warn-soft)}
+.tdr.joined{margin-top:-7px;border-top-left-radius:0;border-top-right-radius:0;border-color:var(--warn);border-top:0;background:var(--warn-soft)}
+.tdr.joined.joinhead{border-radius:0}
+.tdj.on{background:var(--warn-soft);color:var(--warn);border-color:var(--warn);font-weight:700}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v30・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v31・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar"></div>
   <div id="dash"></div>
@@ -566,7 +570,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v30・12/21${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v31・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -833,14 +837,22 @@ function openTpl(id) {
   $('tplV').hidden = false; renderTpl();
 }
 function closeTpl() { tdFlush(); $('tplV').hidden = true; TD = null; renderList(); }
-const draftOf = tp => ({ id: tp.id, name: tp.name, title: tp.title || (PLACE_TOKEN + ' ' + tp.name), info: tp.info || '', items: tplItems(tp) });
+const draftOf = tp => ({ id: tp.id, name: tp.name, title: tp.title || (PLACE_TOKEN + ' ' + tp.name), info: tp.info || '',
+  items: tplItems(tp).map((i, k, a) => ({ t: i.t, cal: i.cal, join: !!(k && i.alt && a[k - 1].alt === i.alt) })) });
+// 「跟上一步擇一」連起來的幾步算一組，存成 A、B、C…（使用者看不到字母）
+function joinToAlt(items) {
+  const L = 'ABCDEFGH'; let g = -1;
+  const out = items.map((i, k) => ({ t: i.t, cal: !!i.cal, alt: '', join: k > 0 && !!i.join }));
+  out.forEach((i, k) => { if (out[k + 1] && out[k + 1].join && !i.join) g++; if (i.join || (out[k + 1] && out[k + 1].join)) i.alt = L[g % 8]; });
+  return out.map(({ join, ...x }) => x);
+}
 function tdSave() { clearTimeout(tdTimer); tdTimer = setTimeout(tdFlush, 500); tdNote('…'); }
 function tdFlush() {
   clearTimeout(tdTimer); if (!TD) return;
   const name = TD.name.trim();
   if (!name) return tdNote('寫了範本名稱才會存');
   if (S.tpls.some(t => t.id !== TD.id && t.name === name)) return tdNote('已經有同名的範本，換一個名稱才會存');
-  const items = TD.items.filter(i => i.t.trim()).map(i => ({ t: i.t.trim(), cal: !!i.cal, alt: i.alt || '' }));
+  const items = joinToAlt(TD.items.filter(i => i.t.trim()).map(i => ({ ...i, t: i.t.trim() })));
   const tp = { id: TD.id, name, title: TD.title.trim() || PLACE_TOKEN + ' ' + name, info: TD.info.replace(/\s+$/, ''), items, steps: tplSteps(items) };
   const i = S.tpls.findIndex(t => t.id === TD.id); if (i >= 0) S.tpls[i] = tp; else S.tpls.push(tp);
   tdSel = TD.id; save(); tdNote('✓ 已自動存好'); renderTplList();
@@ -848,9 +860,10 @@ function tdFlush() {
 function tdNote(t) { const el = $('tdNote'); if (el) el.textContent = t; }
 function tdPreview() {
   const el = $('tdPrev'); if (!el || !TD) return;
-  const items = TD.items.filter(i => i.t.trim());
+  const items = joinToAlt(TD.items.filter(i => i.t.trim()));
+  const nIn = (k) => { let n = 0; for (let j = k; j < items.length && items[j].alt === items[k].alt; j++) n++; return n; };
   el.innerHTML = items.length ? items.map((i, k) => { const pv = items[k - 1], grp = i.alt && !(pv && pv.alt === i.alt);
-    return `${grp ? `<div class="hint" style="margin-top:4px">二選一（${i.alt}）：做其中一個，用不到的劃掉</div>` : ''}<div class="tdp ${i.alt ? 'alt' : ''}">☐ ${esc(i.t)}${i.cal ? ' <span class="cbadge">📅 要約時間</span>' : ''}</div>`; }).join('')
+    return `${grp ? `<div class="hint" style="margin-top:4px">${'二三四五六'[nIn(k) - 2] || '多'}選一：看情況做其中一個，用不到的劃掉</div>` : ''}<div class="tdp ${i.alt ? 'alt' : ''}">☐ ${esc(i.t)}${i.cal ? ' <span class="cbadge">📅 要約時間</span>' : ''}</div>`; }).join('')
     + (TD.info.trim() ? `<div class="lbl" style="margin-top:8px">開案時資料欄會先帶入</div><div class="cinfo">${TD.info.split('\n').map(esc).join('<br>')}</div>` : '')
     : '<p class="hint">還沒有步驟。</p>';
 }
@@ -871,11 +884,12 @@ function renderTpl() {
         <div class="lbl">案子名稱怎麼取（「{地點}」會換成開案時填的地點）</div><input id="tdTitle" value="${esc(TD.title)}" placeholder="例：{地點} 續租">
         <div class="lbl">開案時要先填的資料（一行一個，不用打勾的，例如會議日、租期）</div><textarea id="tdInfo" rows="3" placeholder="會議日：&#10;新租期：">${esc(TD.info)}</textarea>
         <div class="lbl" style="display:flex;align-items:center"><span style="flex:1">步驟（照做的順序）</span><button class="link" id="tdPaste">📋 一次貼上很多步</button></div>
-        <div id="tdRows" class="tdrows">${TD.items.map((it, i) => `<div class="tdr">
+        <div class="hint">看情況只做其中一個的步驟（例如德哥修、或找廠商），把它們排在一起，下面那一步勾「跟上一步擇一」。</div>
+        <div id="tdRows" class="tdrows">${TD.items.map((it, i) => `${i && it.join && !TD.items[i - 1].join ? '' : ''}<div class="tdr ${it.join ? 'joined' : ''} ${TD.items[i + 1] && TD.items[i + 1].join ? 'joinhead' : ''}">
           <span class="tdn">${i + 1}</span>
           <input data-ti="${i}" value="${esc(it.t)}" placeholder="這一步要做什麼，例：約點交時間">
           <button class="sm tdc ${it.cal ? 'on' : ''}" data-tc="${i}" title="這一步要約時間、上日曆">📅 ${it.cal ? '要約時間' : '不用約'}</button>
-          <select data-ta="${i}" title="看情況只做其中一個的步驟，選同一組">${['', 'A', 'B', 'C'].map(a => `<option value="${a}" ${it.alt === a ? 'selected' : ''}>${a ? '二選一 ' + a : '一定要做'}</option>`).join('')}</select>
+          ${i ? `<button class="sm tdj ${it.join ? 'on' : ''}" data-tj="${i}" title="這一步和上一步，看情況做其中一個">${it.join ? '☑' : '☐'} 跟上一步擇一</button>` : '<span></span>'}
           <span class="tdmv"><button class="sm" data-tu="${i}" ${i ? '' : 'disabled'} aria-label="往上">↑</button><button class="sm" data-tw="${i}" ${i < TD.items.length - 1 ? '' : 'disabled'} aria-label="往下">↓</button><button class="sm" data-tx="${i}" aria-label="刪掉這一步" style="color:#b0392b">✕</button></span></div>`).join('')}</div>
         <button id="tdAdd">＋ 加一步</button>
         <div class="lbl">套用後的清單會長這樣</div><div id="tdPrev" class="tdprev"></div>
@@ -884,29 +898,30 @@ function renderTpl() {
     </div>`;
   renderTplList(); tdPreview();
   $('tdBack').onclick = () => { if (!wide && TD) { tdFlush(); TD = null; renderTpl(); } else closeTpl(); };
-  if ($('tdNew')) $('tdNew').onclick = () => { tdFlush(); TD = { id: uid(), name: '', title: PLACE_TOKEN + ' ', info: '', items: [{ t: '', cal: false, alt: '' }] }; tdSel = TD.id; renderTpl(); $('tdName').focus(); tdNote('寫了範本名稱才會存'); };
+  if ($('tdNew')) $('tdNew').onclick = () => { tdFlush(); TD = { id: uid(), name: '', title: PLACE_TOKEN + ' ', info: '', items: [{ t: '', cal: false, join: false }] }; tdSel = TD.id; renderTpl(); $('tdName').focus(); tdNote('寫了範本名稱才會存'); };
   if (!TD) return;
   const q = sel => $('tplV').querySelectorAll(sel), re = () => { tdSave(); renderTpl(); };
   $('tdName').oninput = () => { const old = TD.name; TD.name = $('tdName').value; if (!TD.title.trim() || TD.title.trim() === (PLACE_TOKEN + ' ' + old).trim()) { TD.title = PLACE_TOKEN + ' ' + TD.name; $('tdTitle').value = TD.title; } tdSave(); };
   $('tdTitle').oninput = () => { TD.title = $('tdTitle').value; tdSave(); };
   $('tdInfo').oninput = () => { TD.info = $('tdInfo').value; tdSave(); tdPreview(); };
   q('[data-ti]').forEach(x => { x.oninput = () => { TD.items[+x.dataset.ti].t = x.value; tdSave(); tdPreview(); };
-    x.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); const i = +x.dataset.ti; TD.items.splice(i + 1, 0, { t: '', cal: false, alt: '' }); re(); const n = $('tplV').querySelector(`[data-ti="${i + 1}"]`); if (n) n.focus(); } }; });
+    x.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); const i = +x.dataset.ti; TD.items.splice(i + 1, 0, { t: '', cal: false, join: false }); re(); const n = $('tplV').querySelector(`[data-ti="${i + 1}"]`); if (n) n.focus(); } }; });
   q('[data-tc]').forEach(b => b.onclick = () => { const it = TD.items[+b.dataset.tc]; it.cal = !it.cal; re(); });
-  q('[data-ta]').forEach(x => x.onchange = () => { TD.items[+x.dataset.ta].alt = x.value; re(); });
-  q('[data-tu]').forEach(b => b.onclick = () => { const i = +b.dataset.tu; [TD.items[i - 1], TD.items[i]] = [TD.items[i], TD.items[i - 1]]; re(); });
-  q('[data-tw]').forEach(b => b.onclick = () => { const i = +b.dataset.tw; [TD.items[i + 1], TD.items[i]] = [TD.items[i], TD.items[i + 1]]; re(); });
+  q('[data-tj]').forEach(b => b.onclick = () => { const it = TD.items[+b.dataset.tj]; it.join = !it.join; re(); });
+  q('[data-tu]').forEach(b => b.onclick = () => { const i = +b.dataset.tu; [TD.items[i - 1], TD.items[i]] = [TD.items[i], TD.items[i - 1]]; TD.items[i - 1].join = TD.items[i].join = false; re(); });
+  q('[data-tw]').forEach(b => b.onclick = () => { const i = +b.dataset.tw; [TD.items[i + 1], TD.items[i]] = [TD.items[i], TD.items[i + 1]]; TD.items[i + 1].join = TD.items[i].join = false; re(); });
   q('[data-tx]').forEach(b => b.onclick = () => { TD.items.splice(+b.dataset.tx, 1); re(); });
-  $('tdAdd').onclick = () => { TD.items.push({ t: '', cal: false, alt: '' }); renderTpl(); const n = $('tplV').querySelector(`[data-ti="${TD.items.length - 1}"]`); if (n) n.focus(); };
+  $('tdAdd').onclick = () => { TD.items.push({ t: '', cal: false, join: false }); renderTpl(); const n = $('tplV').querySelector(`[data-ti="${TD.items.length - 1}"]`); if (n) n.focus(); };
   $('tdPaste').onclick = () => {
-    openSheet(`<h3 style="margin:0">📋 一次貼上很多步</h3><div class="hint">一行一步，從 Excel、LINE、記事本複製過來都可以。前面的「1.」「一、」「-」會自動拿掉；整行後面寫「（約）」或「上日曆」，會設成要約時間。</div>
-      <textarea id="tpT" rows="8" placeholder="通知續租&#10;約點交時間、做點交資料（約）&#10;簽約"></textarea>
+    openSheet(`<h3 style="margin:0">📋 一次貼上很多步</h3><div class="hint">一行一步，從 Excel、LINE、記事本複製過來都可以。前面的「1.」「一、」「-」會自動拿掉；整行後面寫「（約）」或「上日曆」，會設成要約時間；開頭寫「或」，會跟上一步擇一。</div>
+      <textarea id="tpT" rows="8" placeholder="通知續租&#10;約點交時間、做點交資料（約）&#10;寄合約&#10;或 親送合約&#10;簽約（約）"></textarea>
       <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">取消</button><button class="pri" id="tpOk2">加到最後面</button></div>`);
     $('tpOk2').onclick = () => {
       const lines = $('tpT').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (!lines.length) return toast('先貼上步驟');
       TD.items = TD.items.filter(i => i.t.trim());
-      lines.forEach(l => { let t = l.replace(/^(\d+|[一二三四五六七八九十]+)[\.、．)）\s]+/, '').replace(/^[-*•‧・]\s*/, '').split('\t')[0].trim(); const cal = /（約）|\(約\)|上日曆/.test(t); t = t.replace(/（約）|\(約\)/g, '').trim(); if (t) TD.items.push({ t, cal, alt: '' }); });
+      lines.forEach(l => { let t = l.replace(/^(\d+|[一二三四五六七八九十]+)[\.、．)）\s]+/, '').replace(/^[-*•‧・]\s*/, '').split('\t')[0].trim(); const cal = /（約）|\(約\)|上日曆/.test(t); t = t.replace(/（約）|\(約\)/g, '').trim();
+        const join = /^或[\s:：、]*/.test(t) && TD.items.length > 0; if (join) t = t.replace(/^或[\s:：、]*/, '').trim(); if (t) TD.items.push({ t, cal, join }); });
       closeSheet(); re(); toast(`加了 ${lines.length} 步`);
     };
   };
