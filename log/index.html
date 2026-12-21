@@ -210,7 +210,7 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v31・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v32・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar"></div>
   <div id="dash"></div>
@@ -570,7 +570,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v31・12/21${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v32・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -968,6 +968,15 @@ function locSheet() {
     save(); closeSheet(); renderList(); toast(`好了。記一筆時開頭會是「${n}」`);
   };
 }
+// 拿掉一個工作地點時，把用到它的紀錄、案子整理好：
+//  「地點X＋地址，…」→ 拿掉X；「X，…」（X 本身就是地點）→ 留著；案子的工作地點清掉，X 改當地點
+const siteUse = X => S.entries.filter(e => e.text.startsWith(X) && e.text.length > X.length && !/^[，,、_]/.test(e.text.slice(X.length))).length + S.cases.filter(c => c.site === X).length;
+function dropSite(X) {
+  let n = 0;
+  S.entries.forEach(e => { if (!e.text.startsWith(X)) return; const rest = e.text.slice(X.length); if (rest && !/^[，,、_]/.test(rest)) { e.text = rest; n++; } });
+  S.cases.forEach(c => { if (c.site !== X) return; c.site = ''; if (!c.place) c.place = X; n++; });
+  return n;
+}
 function siteSheet() {
   const L = S.conf.sites;
   openSheet(`<h3 style="margin:0">📍 站／社區</h3>
@@ -982,7 +991,10 @@ function siteSheet() {
     <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">完成</button></div>`);
   const split = v => [...new Set(v.split(/[、,，\s]+/).map(x => x.trim()).filter(Boolean))];
   document.querySelectorAll('[data-sb]').forEach(i => i.onchange = () => { L[+i.dataset.sb].blds = split(i.value); save(); if (!$('builder').hidden) renderBuilder(); });
-  document.querySelectorAll('[data-srm]').forEach(b => b.onclick = () => { if (!b.dataset.s) { b.dataset.s = 1; b.textContent = '再按一次刪掉'; return; } L.splice(+b.dataset.srm, 1); save(); if (!siteNames().includes(B.site)) B.site = L[0].name; siteSheet(); if (!$('builder').hidden) renderBuilder(); });
+  document.querySelectorAll('[data-srm]').forEach(b => b.onclick = () => { const X = L[+b.dataset.srm].name, n = siteUse(X);
+    if (!b.dataset.s) { b.dataset.s = 1; b.textContent = n ? `再按一次刪掉，並整理用到它的 ${n} 筆` : '再按一次刪掉'; return; }
+    const fixed = dropSite(X); L.splice(+b.dataset.srm, 1); if (S.conf.lastSite === X) S.conf.lastSite = L[0].name; if (S.conf.prefix === X) S.conf.prefix = L[0].name; save(); renderList();
+    if (fixed) toast(`整理好 ${fixed} 筆。已經放上日曆的，日曆上的標題要自己改`); if (!siteNames().includes(B.site)) B.site = L[0].name; siteSheet(); if (!$('builder').hidden) renderBuilder(); });
   $('stAdd').onclick = () => { const n = $('stN').value.trim(); if (!n) return toast('請寫地方名稱'); if (siteNames().includes(n)) return toast('已經有這個地方了');
     L.push({ name: n, blds: split($('stB').value) }); save(); toast('已加入「' + n + '」');
     if (!$('builder').hidden) { B.site = n; B.bld = ''; B.addr = ''; S.conf.lastSite = n; closeSheet(); renderBuilder(); } else siteSheet(); };
@@ -1374,8 +1386,9 @@ function newCaseSheet(opt = {}) {
   openSheet(`<h3 style="margin:0">${src ? '⧉ 複製成新案子' : '📁 開新案子'}</h3>
     ${src ? `<div class="hint">從「${esc(src.title)}」複製 ${stepsOf(src).length} 個步驟，地點換成新的；複製出來的是獨立的一份，改這件不會影響原本那件。</div>` :
       `<div class="lbl">用範本（可不選）</div><div class="chips" id="ncT"><button class="chip on" data-tp="">不用範本（自由卡片）</button><button class="chip" data-tp="__list">空白清單</button><button class="chip add" id="ncTd">📐 設計範本</button>${S.tpls.map(x => `<button class="chip" data-tp="${x.id}">${esc(x.name)}</button>`).join('')}</div>`}
-    <div class="lbl">在哪裡（站／社區）</div><div class="chips" id="ncS">${siteNames().map(n => `<button class="chip" data-ns="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip add" id="ncSO">＋ 其他地方</button></div>
-    <input id="ncSN" placeholder="地方名稱，例：美河市、某某社區、某某管委會" hidden>
+    <div class="lbl">工作地點（站／社區，不是這件案子的名稱）</div><div class="chips" id="ncS">${siteNames().map(n => `<button class="chip" data-ns="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip add" id="ncSO">＋ 其他地方</button></div>
+    <input id="ncSN" placeholder="新的工作地點，例：美河市、某某社區（案子名稱寫在最下面）" hidden>
+    <div class="hint" id="ncSW" hidden style="color:#b0392b;font-weight:700">這看起來像案子的名稱。上面這格是「工作地點」（例如某某社區），會加在每一筆的開頭；案子名稱請寫在最下面的「案子名稱」。</div>
     <div class="chips" id="ncB"></div>
     <div class="lbl" id="ncPL">地點</div><input id="ncP" value="">
     <div class="lbl">什麼東西、什麼問題（可不填）</div><input id="ncI" placeholder="例：面盆破損" value="">
@@ -1398,7 +1411,7 @@ function newCaseSheet(opt = {}) {
   if ($('ncTd')) $('ncTd').onclick = () => { closeSheet(); openTpl(tplId && tplId !== '__list' ? tplId : null); };
   $('ncP').oninput = () => { autoName(); prev(); };
   // 地方：已有的站／社區，或「＋ 其他地方」打新的名字（建立時會存起來，下次直接點）
-  let ncSite = src && src.site && siteNames().includes(src.site) ? src.site : (S.conf.lastSite && siteNames().includes(S.conf.lastSite)) ? S.conf.lastSite : siteNames()[0];
+  let ncSite = src && src.site && siteNames().includes(src.site) ? src.site : siteNames()[0]; // 從主要工作地點開始，不沿用上次點的（避免一直沿用錯的地點）
   const showSite = () => {
     $('ncS').querySelectorAll('[data-ns]').forEach(x => x.classList.toggle('on', !$('ncSN').hidden ? false : x.dataset.ns === ncSite));
     $('ncSO').classList.toggle('on', !$('ncSN').hidden);
@@ -1410,13 +1423,15 @@ function newCaseSheet(opt = {}) {
   };
   $('ncS').querySelectorAll('[data-ns]').forEach(b => b.onclick = () => { ncSite = b.dataset.ns; $('ncSN').hidden = true; showSite(); autoName(); });
   $('ncSO').onclick = () => { $('ncSN').hidden = false; showSite(); autoName(); $('ncSN').focus(); };
-  $('ncSN').oninput = autoName;
+  const looksCase = v => /點交|續租|退租|起租|修繕|維修|移轉|案子|_|＿/.test(v) || siteNames().length && v.length > 14;
+  $('ncSN').oninput = () => { $('ncSW').hidden = !looksCase($('ncSN').value.trim()); autoName(); };
   showSite();
   $('ncN').oninput = () => { $('ncN').dataset.typed = 1; };
   prev();
   $('ncOk').onclick = () => {
     const other = !$('ncSN').hidden, newSite = $('ncSN').value.trim();
-    if (other && !newSite) return toast('請寫地方的名稱，或點上面已有的地方');
+    if (other && !newSite) return toast('請寫工作地點的名稱，或點上面已有的地方');
+    if (other && looksCase(newSite) && !$('ncOk').dataset.sure) { $('ncOk').dataset.sure = 1; $('ncOk').textContent = '確定用這個當工作地點'; $('ncSW').hidden = false; return; }
     const site = other ? newSite : ncSite;
     const pl = $('ncP').value.trim(), it = $('ncI').value.trim(), name = $('ncN').value.trim() || ((pl ? pl + ' ' : site !== siteNames()[0] ? site + ' ' : '') + (it || '案子'));
     if (!pl && !it && !$('ncN').value.trim() && !other && !stepsFrom().length) return toast('請寫案子名稱或地點');
