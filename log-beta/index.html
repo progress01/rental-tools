@@ -160,11 +160,21 @@ details.tools summary{margin:4px 0;color:var(--ink);font-size:15px}
 .cinfo{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:16px;line-height:1.6}
 .gd{align-self:flex-start;padding:6px 4px}
 .trow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+/* 電腦上：上下的長條和中間內容對齊同一欄，不要拉滿整個螢幕 */
+header,.abar,.comp .top,.comp .foot,.caseV .top{padding-left:max(14px,calc((100% - 720px) / 2 + 14px));padding-right:max(14px,calc((100% - 720px) / 2 + 14px))}
+header h1{white-space:nowrap}
+header .ver,#syncSt{white-space:nowrap}
+#syncSt{font-size:14px}
+@media (max-width:480px){header{gap:6px}header h1{font-size:19px}header .ver{display:none}header .badge{white-space:nowrap}}
+@media (min-width:900px){body{font-size:17px}}
+.locbar{background:var(--warn-soft);border:1.5px solid #e3b341;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.locbar b{font-size:18px}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint" title="版本">v26・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v27・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
+  <div id="locBar"></div>
   <div id="dash"></div>
   <div id="pending"></div>
   <div id="cases"></div>
@@ -259,7 +269,8 @@ function renderBuilder() {
     <div class="hint">補充（可不填）</div><input id="extra" enterkeyhint="next" placeholder="例：約5/18上午9:30" value="${esc(B.extra)}">`;
   else body = `
     ${B.cid ? `<div class="casechip">📁 加到案子：${esc((caseOf(B.cid) || {}).title || '')}</div>` : ''}
-    <div class="row"><span class="hint">哪一天</span><input type="date" id="cD" value="${B.d || today()}" style="width:auto"><span class="hint">（之後要做的就選那天）</span></div>
+    <div class="lbl">哪一天（之後要做的就選那天）</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><b id="cDtxt" style="font-size:19px;min-width:9em"></b><button class="chip" data-cd="0">今天</button><button class="chip" data-cd="1">明天</button><input type="date" id="cD" value="${B.d || today()}" style="width:auto" aria-label="選日期"></div>
     <div class="hint">一起的人（可不選）</div>${chipRow('mates', B.mates)}
     <div class="hint">這件事要聯絡的人（可不填，只存在這筆，不會寫進日曆）</div><div id="pplBox"></div>
     <div class="hint">這一行（可以直接改字）${B.edited != null ? ' <button class="link" id="unedit">照選的重組</button>' : ''}</div>
@@ -305,7 +316,17 @@ function bindBuilder() {
   // 2 位數的樓層打完自動跳到「之」
   if ($('fl')) $('fl').addEventListener('input', ev => { if (ev.target.value.length >= 2) $('no').focus(); });
   if ($('pplBox')) pplEditor($('pplBox'), B.people);
-  if ($('cD')) $('cD').onchange = () => { B.d = $('cD').value; };
+  if ($('cD')) {
+    const off = n => { const x = new Date(); x.setDate(x.getDate() + n); return iso(x); };
+    const show = () => { const v = $('cD').value || today(), t = today(), diff = Math.round((new Date(v + 'T00:00') - new Date(t + 'T00:00')) / 864e5);
+      $('cDtxt').textContent = `${diff === 0 ? '今天 ' : diff === 1 ? '明天 ' : diff === -1 ? '昨天 ' : ''}${md(v)}（${wd(v)}）${diff > 1 ? `・${diff} 天後` : diff < -1 ? `・${-diff} 天前` : ''}`;
+      $('cDtxt').style.color = diff < 0 ? '#b0392b' : 'var(--accent)';
+      document.querySelectorAll('[data-cd]').forEach(b => b.classList.toggle('on', v === off(+b.dataset.cd))); };
+    if (!$('cD').value) $('cD').value = B.d || today();
+    $('cD').onchange = $('cD').oninput = () => { B.d = $('cD').value; show(); };
+    document.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { $('cD').value = B.d = off(+b.dataset.cd); show(); });
+    show();
+  }
   on('gSave', () => commit());
   on('gSave2', () => commit());
   on('gCal', () => { const e = commit(true); if (e) calSheet(e); });
@@ -376,7 +397,16 @@ const passF = e => (fil === 'all' || (fil === 'todo' && !e.ok) || (fil === 'ok' 
   && (!fq || fq.split(/\s+/).every(w => (e.text + ' ' + md(e.d) + ' ' + ((caseOf(e.cid) || {}).title || '') + ' ' + (e.people || []).map(x => x.n + ' ' + x.p + ' ' + x.p.replace(/\D/g, '')).join(' ')).includes(w)));
 const daysAgo = d => Math.round((new Date(today() + 'T00:00') - new Date(d + 'T00:00')) / 864e5);
 function weekStart() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); }
+function renderLocBar() {
+  const el = $('locBar'); if (!el) return;
+  if (S.conf.locAsked) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="locbar"><b>📍 換工作地點了嗎？</b><div>現在記一筆，開頭會自動帶「${esc(S.conf.sites[0].name)}」。換到別的地方工作的話，先設定新的地點。</div>
+    <div class="row" style="flex-wrap:wrap"><button class="pri" id="lbGo" style="flex:2">設定新的工作地點</button><button id="lbNo" style="flex:1">沒換，還是這裡</button></div></div>`;
+  $('lbGo').onclick = locSheet;
+  $('lbNo').onclick = () => { S.conf.locAsked = 1; save(); renderList(); };
+}
 function renderList() {
+  renderLocBar();
   const t = today(), list = S.entries;
   const notDone = list.filter(e => !e.ok && !e.imp), pend = notDone.filter(e => e.d < t).sort((a, b) => a.d.localeCompare(b.d));
   const todays = list.filter(e => e.d === t), weekOk = list.filter(e => e.ok && (e.okAt || e.d) >= weekStart()).length;
@@ -423,7 +453,7 @@ function renderList() {
     <div style="display:flex;flex-direction:column;gap:6px">${(k === t ? todaysLog : days[k]).map(e => entryHTML(e)).join('')}</div>`;
   $('days').innerHTML = !list.length ? `<div class="intro"><b style="font-size:18px">做完一件事，記一筆</b>
       <div>最下面三個按鈕：「＋ 記一筆」點地點、東西、做了什麼，組出日曆要的那一行；「📋 貼上」把 LINE 或日曆複製的文字放進來；「📁 開案子」管有好幾個步驟的事。例如：</div>
-      <div class="ex">新店機廠站161號22樓之5，水龍頭，修繕_毅、德哥</div>
+      <div class="ex">${esc(S.conf.sites[0].name)}${(S.conf.sites[0].blds || [])[0] ? esc(S.conf.sites[0].blds[0]) + '5樓' : 'A棟5樓'}，水龍頭，修繕_${esc(S.conf.me)}、德哥</div>
       <div>記好以後可以放上日曆、寄到信箱。還沒做完的會留在這裡，做完點左邊的方框，後面就會加上 _OK。</div></div>`
     : upcomingHTML() + (todaysLog.length ? dayBlock(t) : `<h2>今天 ${md(t)}（${wd(t)}）</h2><p class="hint">今天還沒記，按最下面「＋ 記一筆」或「📋 貼上」。</p>`)
       + (ks.length ? `<details ${selMode ? 'open' : ''}><summary>之前的紀錄（${ks.length} 天）</summary>${ks.map(dayBlock).join('')}</details>` : '');
@@ -499,6 +529,8 @@ function setSheet(msg) {
   const c = S.conf;
   openSheet(`<h3 style="margin:0">⚙ 設定</h3>${msg ? `<div class="badge" style="font-size:14px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <button id="sTour">📖 再看一次操作教學</button>
+    <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
+    <div class="hint">版本 v27・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -532,6 +564,7 @@ function setSheet(msg) {
     oldCases.forEach(c => toTrash('case', c, { entries: stepsOf(c) })); old.filter(e => !e.cid).forEach(e => toTrash('entry', e));
     S.entries = S.entries.filter(e => !old.includes(e)); S.cases = S.cases.filter(c => !oldCases.includes(c)); save(); closeSheet(); renderList(); toast(`已移到垃圾桶 ${old.length} 筆，可以還原`); };
   $('sTour').onclick = () => { closeSheet(); startTour(); };
+  $('sLoc').onclick = locSheet;
   $('sTrash').onclick = trashSheet;
   $('sSync').onclick = async () => {
     const u = $('sUrl').value.trim(), k = $('sKey').value.trim();
@@ -736,6 +769,34 @@ function favSheet() {
 }
 // 🔧 管理按鈕選項：一類一頁，選項是一顆一顆的，✕ 刪掉、下面加新的
 // 站／社區：新增、刪除、設定每個站的棟號（用、分開；不填＝直接打地址）
+// 換工作地點：新的地方放第一個（記一筆預設用它），舊的可以留著或從按鈕拿掉，舊紀錄都不會動
+function locSheet() {
+  const old = S.conf.sites[0], oldPlaces = (S.conf.places || []).length;
+  openSheet(`<h3 style="margin:0">📍 設定工作地點</h3>
+    <div class="hint">記一筆時，開頭會自動帶這個地方的名稱。以前記的紀錄都不會動。</div>
+    <div class="lbl">現在主要在哪裡工作？</div>
+    <input id="lcN" placeholder="例：美麗景安社區、南勢角站">
+    <div class="lbl">有分棟號嗎？（可不填，不填的話記一筆時直接打地址）</div>
+    <input id="lcB" placeholder="例：A棟、B棟，或 15號、17號（用「、」分開）">
+    <div class="lbl">以前的「${esc(old.name)}」</div>
+    <div class="chips" id="lcO"><button class="chip on" data-lo="keep">留著，偶爾還會回去</button><button class="chip" data-lo="drop">不去了，從按鈕拿掉</button></div>
+    ${oldPlaces ? `<label class="row" style="font-size:16px"><input type="checkbox" id="lcP" style="width:22px;height:22px"> 以前常用的地點（${oldPlaces} 個，例如「${esc(S.conf.places[0])}」）也一起拿掉</label>` : ''}
+    <div class="row" style="justify-content:flex-end"><button id="lcNo">先不用</button><button class="pri" id="lcOk">設定好了</button></div>`);
+  let keep = true;
+  document.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { keep = b.dataset.lo === 'keep'; document.querySelectorAll('[data-lo]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('lcNo').onclick = () => { S.conf.locAsked = 1; save(); closeSheet(); renderList(); toast('之後要換，在「⚙ 設定」→「📍 設定工作地點」'); };
+  $('lcOk').onclick = () => {
+    const n = $('lcN').value.trim(); if (!n) return toast('請寫現在工作的地方');
+    const blds = [...new Set($('lcB').value.split(/[、,，\s]+/).map(x => x.trim()).filter(Boolean))];
+    let L = S.conf.sites.filter(s => s.name !== n);
+    if (!keep) L = L.filter(s => s.name !== old.name);
+    const cur = S.conf.sites.find(s => s.name === n);
+    S.conf.sites = [{ name: n, blds: blds.length ? blds : (cur ? cur.blds || [] : []) }, ...L];
+    S.conf.prefix = n; S.conf.lastSite = n; S.conf.locAsked = 1;
+    if ($('lcP') && $('lcP').checked) S.conf.places = [];
+    save(); closeSheet(); renderList(); toast(`好了。記一筆時開頭會是「${n}」`);
+  };
+}
 function siteSheet() {
   const L = S.conf.sites;
   openSheet(`<h3 style="margin:0">📍 站／社區</h3>
@@ -1062,7 +1123,8 @@ function stepText(b, act) {
 // 範本的一步「新店機廠站{地點}，現勘_毅」→「現勘」
 function tplLabel(x) {
   let s = String(x || '');
-  for (const n of [S.conf.prefix, ...siteNames()]) if (n && s.startsWith(n)) { s = s.slice(n.length); break; }
+  if (s.includes(PLACE_TOKEN)) s = s.slice(s.indexOf(PLACE_TOKEN)); // 範本存成「站名{地點}，…」：站名換了也認得
+  else for (const n of [S.conf.prefix, ...siteNames()]) if (n && s.startsWith(n)) { s = s.slice(n.length); break; }
   return s.replace(/_[^_]*$/, '').split(PLACE_TOKEN).join('').replace(/^[，,、\s]+/, '').trim();
 }
 function tick(e) {
