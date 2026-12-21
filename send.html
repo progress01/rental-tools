@@ -1213,6 +1213,7 @@ function actEditSheet(a) {
 /* ============ 選單 ============ */
 $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+    <button id="mTools">🧰 其他工具（工作日誌、他項提報單…）</button>
     <button id="mToday">📋 今天的工作日誌（貼到 LINE／日曆）</button>
     <button id="mTmpl">💬 簡訊範本</button>
     <button id="mAct">⚙ 按鈕選項設定</button>
@@ -1224,6 +1225,7 @@ $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
     <button onclick="closeSheet()">關閉</button>
   </div>`) ?? bindMenu();
 function bindMenu() {
+  $('mTools').onclick = () => openSheet(`<h3>🧰 其他工具</h3><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><a href="log/" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📝</span><span><b>工作日誌</b><br><span style="font-size:14px;color:#66706a">每天做的事、案子清單、上日曆</span></span></a><a href="other.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📄</span><span><b>他項提報單</b><br><span style="font-size:14px;color:#66706a">電腦用：每個月的提報單和照片</span></span></a><a href="merge.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🧩</span><span><b>催收合併工具</b><br><span style="font-size:14px;color:#66706a">電腦用：租金、管理費催收表合併</span></span></a><a href="./" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🏠</span><span><b>全部工具的首頁</b><br><span style="font-size:14px;color:#66706a">要加到手機桌面的說明也在這裡</span></span></a><button onclick="closeSheet()">關閉</button></div>`);
   $('mToday').onclick = todaySheet;
   $('mTmpl').onclick = tmplListSheet;
   $('mAct').onclick = actListSheet;

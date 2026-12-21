@@ -180,10 +180,15 @@ header .ver,#syncSt{white-space:nowrap}
 }
 .locbar{background:var(--warn-soft);border:1.5px solid #e3b341;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .locbar b{font-size:18px}
+a.toolk{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);color:var(--ink);text-decoration:none;font-size:17px}
+a.toolk .ic{font-size:30px;width:40px;text-align:center}
+a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
+@media (max-width:480px){#bTools .tl{display:none}}
+#bSet,#bTools{white-space:nowrap}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v28・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v29・12/21</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar"></div>
   <div id="dash"></div>
@@ -541,7 +546,7 @@ function setSheet(msg) {
   openSheet(`<h3 style="margin:0">⚙ 設定</h3>${msg ? `<div class="badge" style="font-size:14px;padding:6px 10px">${esc(msg)}</div>` : ''}
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v28・12/21${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v29・12/21${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -781,6 +786,15 @@ function favSheet() {
 // 🔧 管理按鈕選項：一類一頁，選項是一顆一顆的，✕ 刪掉、下面加新的
 // 站／社區：新增、刪除、設定每個站的棟號（用、分開；不填＝直接打地址）
 // 換工作地點：新的地方放第一個（記一筆預設用它），舊的可以留著或從按鈕拿掉，舊紀錄都不會動
+// 切換到其他工具（送信登記、提報單…）：切過去不影響這裡的資料
+function toolsSheet() {
+  openSheet(`<h3 style="margin:0">🧰 其他工具</h3><div class="hint">切過去不會影響工作日誌的資料，回來時一樣在這裡。</div>
+    <a class="toolk" href="../send.html"><span class="ic">📮</span><span><b>送信登記</b><span class="d">送信、簡訊、電話的紀錄，寫回總表</span></span></a>
+    <a class="toolk" href="../other.html"><span class="ic">📄</span><span><b>他項提報單</b><span class="d">電腦用：每個月的提報單和照片</span></span></a>
+    <a class="toolk" href="../merge.html"><span class="ic">🧩</span><span><b>催收合併工具</b><span class="d">電腦用：租金、管理費催收表合併</span></span></a>
+    <a class="toolk" href="../"><span class="ic">🏠</span><span><b>全部工具的首頁</b><span class="d">要加到手機桌面的說明也在這裡</span></span></a>
+    <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">關閉</button></div>`);
+}
 function locSheet() {
   const old = S.conf.sites[0], oldPlaces = (S.conf.places || []).length;
   openSheet(`<h3 style="margin:0">📍 設定工作地點</h3>
@@ -1486,6 +1500,7 @@ function takeSyncHash() {
 }
 takeSyncHash();
 addEventListener('hashchange', () => { if (takeSyncHash()) syncNow(); });
+$('bTools').onclick = toolsSheet;
 $('syncSt').onclick = () => { toast(syncLine()); syncNow(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
 addEventListener('online', () => syncNow());
