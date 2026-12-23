@@ -208,6 +208,11 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 .tdr.joined.joinhead{border-radius:0}
 .tdj.on{background:var(--warn-soft);color:var(--warn);border-color:var(--warn);font-weight:700}
 .mnav{display:none}
+.tpled{display:flex;flex-direction:column;gap:12px}.tpll,.tplr{display:flex;flex-direction:column;gap:6px;min-width:0}
+.smprev{background:#e9f5ee;border:1px solid #bcdcc8;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:17px;line-height:1.6;word-break:break-all;min-height:80px}
+mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
+.smvb small{color:var(--muted);font-size:12px}
+@media (min-width:800px){.sheet .box.wide{max-width:980px}.wide .tpled{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}.wide .tplr{position:sticky;top:0}.wide #tB{min-height:220px}}
 .frow{display:flex;align-items:baseline;gap:8px;margin-top:6px}.frow .mlb{flex:none;width:34px;font-size:13px;font-weight:700;color:var(--muted)}.frow .chips{flex:1}
 #phTop:empty,#menu:empty{display:none}
 @media (max-width:700px){
@@ -718,17 +723,44 @@ function bookSheet() {
   if ($('bkCP')) $('bkCP').onclick = async () => { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true }); take(r.map(c => { const name = (c.name || [])[0] || ''; return { name, call: name.replace(/(^|\s)[1-9]\d{0,3}[-_][1-9]\d?([-_之][1-9]\d{0,2})?/, ' ').replace(/\d+號(\d+[樓F])?([之\-]\d+)?/i, '').trim() || name, u: hasUnit(name) ? unitKey(name) : '', p: c.tel || [] }; })); } catch (e) {} };
   if ($('bkClr')) $('bkClr').onclick = () => { if (!$('bkClr').dataset.s) { $('bkClr').dataset.s = 1; $('bkClr').textContent = '再按一次確定全部清掉'; return; } S.conf.book = []; save(); bookSheet(); };
 }
+// 簡訊範本編輯：一次改一個；按鈕插入「要自動換的字」，旁邊即時看到換好的樣子（筆電左右兩欄）
+const SMS_VARS = [['稱呼', '住戶名字'], ['地點', '哪一戶'], ['事情', '東西'], ['日期', '這筆的日期'], ['我', '自己的署名']];
+function smsPreviewHTML(body, e, who) {
+  const it = e ? itemOf(e) : '熱水器', pl = e ? (placeOf(e) === '其他' ? '' : placeOf(e)) : '161號6樓之1';
+  const V = { 稱呼: (who && who.n) || '陳先生', 我: S.conf.me || '（設定裡的署名）', 地點: pl, 事情: it ? '的' + it : '', 日期: e ? `${md(e.d)}（${wd(e.d)}）` : '12/25（五）', 時間: (e && e.tm) || '' };
+  return String(body).split(/(\{[^{}]+\})/).map(x => { const m = x.match(/^\{(.+)\}$/); return m && m[1] in V ? `<mark class="smv">${esc(V[m[1]])}</mark>` : esc(x); }).join('').replace(/\n/g, '<br>');
+}
 function smsTplSheet(back) {
-  const T = smsTpls().map(t => ({ ...t }));
+  const T = smsTpls().map(t => ({ ...t })); let cur = 0;
+  const samples = S.entries.filter(e => placeOf(e) !== '其他').slice(0, 30); let si = 0;
   const draw = () => {
+    const t = T[cur], e = samples[si], who = e ? contactsFor(e)[0] : null;
     openSheet(`<h3 style="margin:0">💬 簡訊範本</h3>
-      <div class="hint">可以用的代號：{稱呼} 住戶名字、{地點} 哪一戶、{事情} 東西、{日期} 這筆的日期、{我} 自己的署名。傳的時候會自動換成真的內容。</div>
-      ${T.map((t, i) => `<div class="card" style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="row"><input data-tn="${i}" value="${esc(t.name)}" style="flex:1;font-weight:700"><button class="link" data-td="${i}" style="color:#b0392b">刪除</button></div><textarea data-tb="${i}" rows="3">${esc(t.body)}</textarea></div>`).join('')}
-      <button id="tAdd">＋ 新增一個範本</button>
+      <div class="chips">${T.map((x, i) => `<button class="chip ${i === cur ? 'on' : ''}" data-ti="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" id="tAdd">＋ 新範本</button></div>
+      ${t ? `<div class="tpled"><div class="tpll">
+        <div class="lbl">範本名字</div><input id="tN" value="${esc(t.name)}">
+        <div class="lbl">簡訊內容</div><textarea id="tB" rows="6" style="font-size:17px">${esc(t.body)}</textarea>
+        <div class="hint">要自動換掉的字：點一下插入到游標的位置</div>
+        <div class="chips">${SMS_VARS.map(([k, d]) => `<button class="chip smvb" data-iv="${k}">＋ ${k}<small>（${d}）</small></button>`).join('')}</div>
+        <div class="row"><button class="link" id="tDel" style="color:#b0392b;margin-right:auto">刪除這個範本</button><button class="sm" id="tCopy">複製一份</button></div></div>
+      <div class="tplr"><div class="lbl">傳出去會變成這樣</div><div class="smprev" id="tPrev"></div>
+        <div class="hint">黃底的字是自動換上去的。${e ? `下面這筆是拿來試看看的：` : '還沒有紀錄，先用假的例子。'}</div>
+        ${e ? `<div class="row" style="align-items:center"><button class="sm" id="tPrevE">‹</button><div class="hint" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(shortT(full(e)))}</div><button class="sm" id="tNextE">換一筆 ›</button></div>` : ''}</div></div>` : '<div class="hint">沒有範本，按「＋ 新範本」。</div>'}
       <div class="row" style="justify-content:flex-end"><button id="tCancel">取消</button><button class="pri" id="tOk">儲存</button></div>`);
-    const pull = () => T.forEach((t, i) => { t.name = $('box').querySelector(`[data-tn="${i}"]`).value.trim() || '範本'; t.body = $('box').querySelector(`[data-tb="${i}"]`).value; });
-    $('box').querySelectorAll('[data-td]').forEach(b => b.onclick = () => { pull(); T.splice(+b.dataset.td, 1); draw(); });
-    $('tAdd').onclick = () => { pull(); T.push({ id: uid(), name: '新範本', body: '{稱呼}您好，我是{我}，' }); draw(); };
+    $('box').classList.add('wide');
+    const pull = () => { if (!T[cur] || !$('tN')) return; T[cur].name = $('tN').value.trim() || '範本'; T[cur].body = $('tB').value; };
+    const prev = () => { if ($('tPrev')) $('tPrev').innerHTML = smsPreviewHTML($('tB').value, e, who) || '<span class="hint">（還沒寫內容）</span>'; };
+    $('box').querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { pull(); cur = +b.dataset.ti; draw(); });
+    $('tAdd').onclick = () => { pull(); T.push({ id: uid(), name: '新範本', body: '{稱呼}您好，我是{我}，' }); cur = T.length - 1; draw(); $('tN').select(); };
+    if (t) {
+      $('tB').oninput = prev; $('tN').oninput = () => { const c = $('box').querySelector(`[data-ti="${cur}"]`); if (c) c.textContent = $('tN').value || '範本'; };
+      $('box').querySelectorAll('[data-iv]').forEach(b => { b.onmousedown = ev => ev.preventDefault(); b.onclick = () => { const ta = $('tB'), tok = '{' + b.dataset.iv + '}', a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a;
+        ta.value = ta.value.slice(0, a) + tok + ta.value.slice(z); ta.focus(); ta.setSelectionRange(a + tok.length, a + tok.length); prev(); }; });
+      $('tDel').onclick = () => { if (!$('tDel').dataset.s) { $('tDel').dataset.s = 1; $('tDel').textContent = '再按一次確定刪除'; return; } T.splice(cur, 1); cur = Math.max(0, cur - 1); draw(); };
+      $('tCopy').onclick = () => { pull(); T.splice(cur + 1, 0, { ...T[cur], id: uid(), name: T[cur].name + '（複製）' }); cur++; draw(); };
+      if ($('tNextE')) { $('tNextE').onclick = () => { pull(); si = (si + 1) % samples.length; draw(); }; $('tPrevE').onclick = () => { pull(); si = (si - 1 + samples.length) % samples.length; draw(); }; }
+      prev();
+    }
     $('tCancel').onclick = () => back ? back() : closeSheet();
     $('tOk').onclick = () => { pull(); S.conf.smsTpls = T.length ? T : JSON.parse(JSON.stringify(SMS_DEF)); save(); toast('範本已儲存'); back ? back() : closeSheet(); };
   };
@@ -1814,7 +1846,7 @@ function pickCaseSheet(e) {
     S.cases.unshift(c); e.cid = c.id; save(); closeSheet(); renderList(); openCase(c.id); toast('案子建好了，名稱可以點上面改'); };
   if ($('pcOut')) $('pcOut').onclick = () => { delete e.cid; save(); closeSheet(); renderList(); toast('已移出案子'); };
 }
-function openSheet(h) { $('box').innerHTML = h; $('sheet').hidden = false; }
+function openSheet(h) { $('box').className = 'box'; $('box').innerHTML = h; $('sheet').hidden = false; }
 function closeSheet() { $('sheet').hidden = true; }
 // 大字編輯：點小的文字框，整個畫面變成一個大字的編輯區（鍵盤打開也還看得清楚），按「好了」帶回去
 let beSrc = null;
