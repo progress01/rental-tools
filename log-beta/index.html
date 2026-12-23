@@ -255,7 +255,13 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
   /* 一筆一行 */
   div:has(>.erow){gap:0!important;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .erow{display:grid;grid-template-columns:40px auto 1fr auto;align-items:center;gap:8px;padding:6px 10px;min-height:52px}
-  .erow+.erow{border-top:1px solid var(--line)}
+  .erow+.erow,.erx+.erow{border-top:1px solid var(--line)}
+  .erx{padding:4px 12px 12px 58px;display:flex;flex-direction:column;gap:8px;background:var(--accent-soft)}
+  .erx .t{font-size:16px;word-break:break-all}
+  .erx .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .erx .casechip{align-self:flex-start;background:var(--card)}
+  .erow .ei b{color:var(--muted);margin-left:4px;font-size:16px}
+  .erow:has(+.erx){background:var(--accent-soft)}
   .erow .bigck{width:36px;height:36px;font-size:20px;border-radius:10px}
   .erow .ed{font-size:14px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;line-height:1.2;min-width:0}
   .erow .ed:empty{display:none}
@@ -265,6 +271,7 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
   .erow:has(.ed:empty){grid-template-columns:40px 1fr auto}
   .erow .ei{font-size:14px;letter-spacing:1px}
   .erow.ok .et{color:var(--muted)}
+  .erow.ok .bigck{background:var(--accent);border-color:var(--accent);color:#fff}
   .erow.old{background:#fdf3f1}
   body.compact .tile{display:flex;align-items:baseline;gap:6px;padding:6px 10px}
   body.compact .tile b{font-size:22px}
@@ -276,8 +283,9 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 <div class="wrap">
   <div id="locBar" data-t="todo"></div>
   <div id="dash" data-t="todo"></div>
-  <div id="phTop" data-t="todo log"></div>
-  <div id="toolsBox" data-t="log"></div>
+  <div id="phTop" data-t="todo"></div>
+  <div id="toolsBox" data-t="todo log"></div>
+  <div id="results" data-t="todo log"></div>
   <div id="pending" data-t="todo"></div>
   <div id="today" data-t="todo"></div>
   <div id="cases" data-t="cases"></div>
@@ -503,7 +511,11 @@ function entryHTML(e, showDate) {
     const ic = ((e.people || []).length ? '📞' : '') + (cs ? '📁' : '') + (e.cal ? '📅' : '');
     return `<div class="erow ${e.ok ? 'ok' : ''} ${age >= 7 ? 'old' : ''}"><button class="bigck" data-ok="${e.id}" aria-label="${e.ok ? '取消做完' : '做完了'}">${e.ok ? '✓' : ''}</button>
       <div class="ed" data-rmore="${e.id}">${showDate ? md(e.d) : e.tm || ''}${showDate && age ? `<small class="${age > 0 ? 'late' : ''}">${age > 0 ? age + '天前' : '還有' + (-age) + '天'}</small>` : ''}</div>
-      <div class="et" data-rmore="${e.id}">${esc(shortT(full(e)))}</div>${ic ? `<span class="ei" data-rmore="${e.id}">${ic}</span>` : ''}</div>`;
+      <div class="et" data-rmore="${e.id}">${esc(shortT(full(e)))}</div><span class="ei" data-rmore="${e.id}">${ic}<b>${openRow === e.id ? '▴' : '▾'}</b></span></div>`
+      + (openRow !== e.id ? '' : `<div class="erx"><div class="t">${esc(full(e))}</div>
+        ${(e.people || []).length ? `<div class="ppl">${e.people.map(x => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
+        ${cs ? `<button class="casechip" data-case="${e.cid}">📁 ${esc(cs.title)}　${prog(cs).done}/${prog(cs).n}</button>` : ''}
+        <div class="acts"><button class="sm cal" data-cal="${e.id}">📅 日曆${e.cal ? '（已上）' : ''}</button><button class="sm" data-mail="${e.id}">✉️ 寄信</button><button class="sm" data-copy="${e.id}">📋 複製</button><button class="sm" data-more="${e.id}">更多…</button></div></div>`);
   }
   return `<div class="entry ${e.ok ? 'ok' : ''} ${age >= 7 ? 'old' : ''}"><div class="rw"><button class="bigck" data-ok="${e.id}" aria-label="${e.ok ? '取消做完' : '做完了'}">${e.ok ? '✓' : ''}</button>
     <div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="when">${showDate ? `${md(e.d)}（${wd(e.d)}）` : ''}${e.tm ? ` ${e.tm}` : ''}${showDate && age ? `<span class="hint">　${age > 0 ? age + ' 天前' : '還有 ' + (-age) + ' 天'}</span>` : ''}</div><div class="t" data-tmore="${e.id}">${esc(full(e))}</div>
@@ -534,8 +546,8 @@ function renderLocBar() {
 const PH = () => matchMedia('(max-width:700px)').matches;
 const uiGet = (k, d) => { try { return localStorage.getItem(KEY + '-' + k) || d; } catch (e) { return d; } };
 const uiSet = (k, v) => { try { localStorage.setItem(KEY + '-' + k, v); } catch (e) {} };
-let mtab = uiGet('tab', 'todo'), mview = uiGet('view', 'list');
-function setTab(t) { mtab = t; uiSet('tab', t); document.body.dataset.tab = t; renderPhone(); scrollTo(0, 0); }
+let mtab = uiGet('tab', 'todo'), findOpen = false, openRow = null; const mview = 'list'; // 手機只有一種：一筆一行，點了在原地展開
+function setTab(t) { if (t !== mtab) openRow = null; mtab = t; uiSet('tab', t); document.body.dataset.tab = t; renderList(); scrollTo(0, 0); }
 function renderPhone(nTodo) {
   document.body.dataset.tab = mtab;
   document.body.classList.toggle('compact', PH() && mview === 'list');
@@ -543,12 +555,11 @@ function renderPhone(nTodo) {
   if (nTodo !== undefined) { const nb = $('nbTodo'); nb.hidden = !nTodo; nb.textContent = nTodo; }
   const nc = S.cases.filter(c => !caseDone(c)).length; $('nbCases').hidden = !nc; $('nbCases').textContent = nc;
   if (!PH()) { $('phTop').innerHTML = ''; $('menu').innerHTML = ''; return; }
-  $('phTop').innerHTML = `<div class="phbar"><span class="hint" style="flex:1">顯示成</span><div class="vt"><button data-vw="list" class="${mview === 'list' ? 'on' : ''}">☰ 清單</button><button data-vw="card" class="${mview === 'card' ? 'on' : ''}">▤ 卡片</button></div>${mtab === 'todo' ? '<button class="sm" id="phFind" aria-label="搜尋">🔍</button><button class="sm" id="phPaste">📋 貼上</button>' : ''}</div>`;
-  if ($('phFind')) $('phFind').onclick = () => { setTab('log'); renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); };
-  document.querySelectorAll('[data-vw]').forEach(b => b.onclick = () => { mview = b.dataset.vw; uiSet('view', mview); renderList(); });
+  $('phTop').innerHTML = `<div class="phbar"><span style="flex:1"></span><button class="sm" id="phFind">🔍 搜尋</button><button class="sm" id="phPaste">📋 貼上</button></div>`;
+  $('phFind').onclick = () => { findOpen = true; renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); };
   if ($('phPaste')) $('phPaste').onclick = pasteSheet;
   const M = [['📋', '貼上文字', '從 LINE、日曆複製的', pasteSheet], ['📁', '開新案子', '好幾個步驟的事', () => newCaseSheet()], ['📐', '設計範本', '案子要做的步驟', () => openTpl()],
-    ['🔍', '搜尋、篩選', '找以前記的', () => { toolsOpen = true; setTab('log'); renderList(); }], ['⬇', '匯出 Excel', '交給公司', xlsSheet], ['☑', '選取刪除', '一次刪很多筆', () => { setTab('log'); selMode = true; picked.clear(); renderList(); }],
+    ['🔍', '搜尋、篩選', '找以前記的', () => { setTab('log'); renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); }], ['⬇', '匯出 Excel', '交給公司', xlsSheet], ['☑', '選取刪除', '一次刪很多筆', () => { setTab('log'); selMode = true; picked.clear(); renderList(); }],
     ['🗑', '垃圾桶', `刪掉的救回來${(S.trash || []).length ? '（' + S.trash.length + '）' : ''}`, trashSheet], ['☁', '雲端同步', SY && SY.url ? syncLine() : '手機、筆電同一份', () => setSheet()],
     ['📍', '工作地點', S.conf.sites[0].name, locSheet], ['🔧', '按鈕選項', '地點、東西、一起的人', () => optsSheet('items')], ['🧰', '其他工具', '送信登記、提報單', toolsSheet], ['⚙', '設定', '字的大小、備份、教學', () => setSheet()]];
   $('menu').innerHTML = `<h2 style="margin-top:4px">☰ 功能</h2><div class="mgrid">${M.map((m, i) => `<button class="mtile" data-mi="${i}"><i>${m[0]}</i><span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></button>`).join('')}</div>`;
@@ -574,13 +585,16 @@ function renderList() {
       <div class="chips">${Object.entries(FIL).map(([k, v]) => `<button class="chip ${fil === k ? 'on' : ''}" data-fil="${k}">${v}</button>`).join('')}</div></div>
     <div class="row" style="justify-content:flex-end;margin:8px 0 4px">${selMode ? '<span class="hint">點每一筆來勾選，下面按刪除</span>' : '<button class="sm" id="bTrash">🗑 垃圾桶' + ((S.trash || []).length ? '（' + S.trash.length + '）' : '') + '</button><button class="sm" id="bXls">⬇ 匯出 Excel</button><button class="sm" id="bSel">☑ 選取刪除</button>'}</div></details>`;
   $('toolsBox').innerHTML = ''; if ($('tools')) $('toolsBox').appendChild($('tools'));
-  if (PH() && list.length && !selMode) { // 手機：搜尋框一直在上面，下面兩排可以左右滑的按鈕，括號是筆數
+  const fAct = fil !== 'all' || fq || ftime !== 'all';
+  if (PH() && !selMode) $('toolsBox').innerHTML = ''; // 手機不用摺起來那一塊：匯出、刪除在「功能」
+  if (PH() && list.length && !selMode && (mtab !== 'todo' || findOpen || fAct)) { // 手機：搜尋框一直在上面，下面兩排可以左右滑的按鈕，括號是筆數
     const n = k => list.filter(e => passF(e, k)).length;
-    $('toolsBox').innerHTML = `<div class="msearch" id="msearch"><div class="msq"><span>🔍</span><input id="fq" type="search" enterkeyhint="search" placeholder="找地點、東西、人名、電話" value="${esc(fq)}">${fq ? '<button class="link" id="fqX" aria-label="清掉">✕</button>' : ''}</div>
+    $('toolsBox').innerHTML = `<div class="msearch" id="msearch"><div style="display:flex;gap:6px;align-items:center"><div class="msq" style="flex:1"><span>🔍</span><input id="fq" type="search" enterkeyhint="search" placeholder="找地點、東西、人名、電話" value="${esc(fq)}">${fq ? '<button class="link" id="fqX" aria-label="清掉字">✕</button>' : ''}</div>${mtab === 'todo' ? '<button class="sm" id="fClose">收起</button>' : ''}</div>
       <div class="mchips">${Object.entries(FIL).map(([k, v]) => `<button class="chip ${fil === k ? 'on' : ''}" data-fil="${k}">${v} ${n(k)}</button>`).join('')}</div>
       <div class="mchips">${Object.entries(FT).map(([k, v]) => `<button class="chip ${ftime === k ? 'on' : ''}" data-ft="${k}">${v}</button>`).join('')}</div></div>`;
     $('toolsBox').querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { ftime = b.dataset.ft; renderList(); });
     if ($('fqX')) $('fqX').onclick = () => { fq = ''; renderList(); };
+    if ($('fClose')) $('fClose').onclick = () => { findOpen = false; fil = 'all'; fq = ''; ftime = 'all'; renderList(); };
     const h = document.querySelector('header'); $('msearch').style.top = (h ? h.offsetHeight : 0) + 'px';
   } // 搜尋篩選放在自己的地方（手機在「紀錄」分頁）
   if ($('tools')) $('tools').ontoggle = () => { toolsOpen = $('tools').open; };
@@ -600,10 +614,10 @@ function renderList() {
   $('cases').hidden = !!filtering;
   if (filtering) {
     const res = list.filter(e => passF(e)).sort((a, b) => (b.d + (b.tm || '')).localeCompare(a.d + (a.tm || '')));
-    $('pending').innerHTML = ''; $('today').innerHTML = '';
-    $('days').innerHTML = `<h2>${FIL[fil]}${ftime !== 'all' ? '・' + FT[ftime] : ''}${fq ? `・「${esc(fq)}」` : ''}：${res.length} 筆 <button class="link" id="fClr">清除篩選</button></h2><div style="display:flex;flex-direction:column;gap:6px">${res.map(e => entryHTML(e, true)).join('') || '<p class="hint">沒有符合的</p>'}</div>`;
+    $('pending').innerHTML = ''; $('today').innerHTML = ''; $('days').innerHTML = '';
+    $('results').innerHTML = `<h2>${FIL[fil]}${ftime !== 'all' ? '・' + FT[ftime] : ''}${fq ? `・「${esc(fq)}」` : ''}：${res.length} 筆 <button class="link" id="fClr">清除篩選</button></h2><div style="display:flex;flex-direction:column;gap:6px">${res.map(e => entryHTML(e, true)).join('') || '<p class="hint">沒有符合的</p>'}</div>`;
     $('fClr').onclick = () => { fil = 'all'; fq = ''; ftime = 'all'; renderList(); };
-  } else $('pending').innerHTML = pend.length ? `<h2>⚠ 之前還沒做完的（${pend.length}）</h2><div style="display:flex;flex-direction:column;gap:6px">${pend.map(e => entryHTML(e, true)).join('')}</div>` : '';
+  } else $('results').innerHTML = '', $('pending').innerHTML = pend.length ? `<h2>⚠ 之前還沒做完的（${pend.length}）</h2><div style="display:flex;flex-direction:column;gap:6px">${pend.map(e => entryHTML(e, true)).join('')}</div>` : '';
   if (!filtering) {
   // 之前的日子：案子裡還沒做的步驟在上面「之前還沒做完的」裡
   const inLog = e => !(e.cid && !e.ok);
@@ -632,7 +646,7 @@ function renderList() {
   document.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => mailSheet(find(b.dataset.mail)));
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(full(find(b.dataset.copy))));
   document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => moreSheet(find(b.dataset.more)));
-  document.querySelectorAll('[data-rmore]').forEach(el => el.onclick = () => moreSheet(find(el.dataset.rmore)));
+  document.querySelectorAll('[data-rmore]').forEach(el => el.onclick = () => { openRow = openRow === el.dataset.rmore ? null : el.dataset.rmore; renderList(); });
   document.querySelectorAll('[data-tmore]').forEach(el => el.onclick = () => { if (document.body.classList.contains('compact')) moreSheet(find(el.dataset.tmore)); });
   document.querySelectorAll('button.casechip[data-case]').forEach(b => b.onclick = ev => { ev.stopPropagation(); openCase(b.dataset.case); });
   document.querySelectorAll('[data-copyday]').forEach(b => b.onclick = () => { const k = b.dataset.copyday; copy(md(k) + '\n' + S.entries.filter(e => e.d === k).slice().reverse().map(full).join('\n')); });
