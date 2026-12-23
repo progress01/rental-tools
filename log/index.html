@@ -34,7 +34,7 @@ button.cal{background:var(--cal-soft);border-color:var(--cal-soft);color:var(--c
 button.sm{padding:4px 10px;font-size:14px;border-radius:8px}
 button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-size:14px}
 .prev{font-size:17px;font-weight:700;background:var(--accent-soft);border-radius:10px;padding:10px 12px;border:0;resize:vertical}
-.go{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .entry.ok{opacity:.7}
 .entry .t{font-size:15px;word-break:break-all}
@@ -296,7 +296,7 @@ a.toolk span.d{display:block;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v33・12/23</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v34・12/23</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar" data-t="todo"></div>
   <div id="dash" data-t="todo"></div>
@@ -532,7 +532,7 @@ function entryHTML(e, showDate) {
       + (openRow !== e.id ? '' : `<div class="erx"><div class="t">${esc(full(e))}</div>
         ${(e.people || []).length ? `<div class="ppl">${e.people.map(x => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
         ${cs ? `<button class="casechip" data-case="${e.cid}">📁 ${esc(cs.title)}　${prog(cs).done}/${prog(cs).n}</button>` : ''}
-        <div class="acts"><button class="sm cal" data-cal="${e.id}">📅 日曆${e.cal ? '（已上）' : ''}</button><button class="sm" data-mail="${e.id}">✉️ 寄信</button><button class="sm" data-copy="${e.id}">📋 複製</button>${e.cid || e.ok ? '' : `<button class="sm" data-skip="${e.id}">${e.skip ? '↩ 恢復成還沒做' : '🚫 不用做了'}</button>`}<button class="sm" data-more="${e.id}">更多…</button></div></div>`);
+        <div class="acts"><button class="sm" data-sms="${e.id}">💬 簡訊</button><button class="sm cal" data-cal="${e.id}">📅 日曆${e.cal ? '（已上）' : ''}</button><button class="sm" data-mail="${e.id}">✉️ 寄信</button><button class="sm" data-copy="${e.id}">📋 複製</button>${e.cid || e.ok ? '' : `<button class="sm" data-skip="${e.id}">${e.skip ? '↩ 恢復成還沒做' : '🚫 不用做了'}</button>`}<button class="sm" data-more="${e.id}">更多…</button></div></div>`);
   }
   return `<div class="entry ${e.ok ? 'ok' : ''} ${age >= 7 ? 'old' : ''}"><div class="rw"><button class="bigck" data-ok="${e.id}" aria-label="${e.ok ? '取消做完' : '做完了'}">${e.ok ? '✓' : ''}</button>
     <div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="when">${showDate ? `${md(e.d)}（${wd(e.d)}）` : ''}${e.tm ? ` ${e.tm}` : ''}${showDate && age ? `<span class="hint">　${age > 0 ? age + ' 天前' : '還有 ' + (-age) + ' 天'}</span>` : ''}</div><div class="t" data-tmore="${e.id}">${esc(full(e))}</div>
@@ -587,7 +587,7 @@ function renderPhone(nTodo) {
   const M = [['📋', '貼上文字', '從 LINE、日曆複製的', pasteSheet], ['📁', '開新案子', '好幾個步驟的事', () => newCaseSheet()], ['📐', '設計範本', '案子要做的步驟', () => openTpl()],
     ['🔍', '搜尋、篩選', '找以前記的', () => { setTab('log'); renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); }], ['⬇', '匯出 Excel', '交給公司', xlsSheet], ['☑', '選取刪除', '一次刪很多筆', () => { setTab('log'); selMode = true; picked.clear(); renderList(); }],
     ['🗑', '垃圾桶', `刪掉的救回來${(S.trash || []).length ? '（' + S.trash.length + '）' : ''}`, trashSheet], ['☁', '雲端同步', SY && SY.url ? syncLine() : '手機、筆電同一份', () => setSheet()],
-    ['📍', '工作地點', S.conf.sites[0].name, locSheet], ['🔧', '按鈕選項', '地點、東西、一起的人', () => optsSheet('items')], ['🧰', '其他工具', '送信登記、提報單', toolsSheet], ['⚙', '設定', '字的大小、備份、教學', () => setSheet()]];
+    ['📍', '工作地點', S.conf.sites[0].name, locSheet], ['🔧', '按鈕選項', '地點、東西、一起的人', () => optsSheet('items')], ['💬', '簡訊範本', '約時間、完工通知…', () => smsTplSheet()], ['📇', '住戶通訊錄', (S.conf.book || []).length ? (S.conf.book.length + ' 位，傳簡訊自動帶電話') : '從手機通訊錄匯入', bookSheet], ['🧰', '其他工具', '送信登記、提報單', toolsSheet], ['⚙', '設定', '字的大小、備份、教學', () => setSheet()]];
   $('menu').innerHTML = `<h2 style="margin-top:4px">☰ 功能</h2><div class="mgrid">${M.map((m, i) => `<button class="mtile" data-mi="${i}"><i>${m[0]}</i><span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></button>`).join('')}</div>`;
   document.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => M[+b.dataset.mi][3]());
 }
@@ -617,6 +617,123 @@ function bindGroups() {
 }
 // 不用做了：從待辦拿掉，紀錄和匯出都還在；再按一次恢復
 function skipE(e) { if (!e) return; e.skip = e.skip ? undefined : today(); if (e.skip) { e.ok = false; e.okAt = ''; } save(); openRow = null; renderList(); toast(e.skip ? '已標成不用做了，紀錄裡還找得到' : '已恢復成還沒做完'); }
+/* ============ 💬 簡訊：範本＋自己長出來的住戶電話 ============ */
+const SMS_DEF = [
+  { id: 's1', name: '約維修時間', body: '{稱呼}您好，我是{我}，關於{地點}{事情}，想跟您約時間到府處理，請問{日期}方便嗎？謝謝。' },
+  { id: 's2', name: '通知到府', body: '{稱呼}您好，我是{我}，{日期}會到{地點}處理{事情}，屆時再麻煩您，謝謝。' },
+  { id: 's3', name: '完工通知', body: '{稱呼}您好，{地點}{事情}已處理完成，使用上如有問題再跟我說，謝謝。' },
+  { id: 's4', name: '點交通知', body: '{稱呼}您好，我是{我}，{地點}預計{日期}點交，請準備鑰匙及相關文件，謝謝。' }];
+const smsTpls = () => (Array.isArray(S.conf.smsTpls) && S.conf.smsTpls.length ? S.conf.smsTpls : (S.conf.smsTpls = JSON.parse(JSON.stringify(SMS_DEF))));
+// 門牌比對用：153號29樓之22 → 153-29-22；不是這種寫法就用整串
+const unitKey = t => { const x = String(t || '').normalize('NFKC').replace(/\s+/g, '').replace(/臺/g, '台'), m = x.match(/(\d+)號(?:(\d+)[樓F])?(?:[之\-](\d+))?/i); if (m) return [m[1], m[2] || '', m[3] || ''].join('-');
+  const k = x.replace(/09\d{2}-?\d{3}-?\d{3}/g, '').match(/(?:^|[^\d])([1-9]\d{0,3})[-_]([1-9]\d?)(?:[-_之]([1-9]\d{0,2}))?(?!\d)/); return k ? [k[1], k[2], k[3] || ''].join('-') : x; };
+const hasUnit = t => /^\d+-/.test(unitKey(t));
+// 送信登記匯入過的催收表（同一個網站、同一支手機才有），只讀不改
+let ROSTER = null;
+function loadRoster() {
+  if (ROSTER || !window.indexedDB) return Promise.resolve(ROSTER || {});
+  return new Promise(res => { let done = false; const fin = v => { if (!done) { done = true; ROSTER = v; res(v); } };
+    try { const r = indexedDB.open('songxin-log');
+      r.onupgradeneeded = () => { try { r.transaction.abort(); } catch (e) {} fin({}); }; // 沒用過送信登記：不要幫它建空的資料庫
+      r.onerror = () => fin({}); r.onblocked = () => fin({});
+      r.onsuccess = () => { const db = r.result; try { const q = db.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { const st = q.result || {}, m = {}; Object.values(st.roster || {}).forEach(o => { if (o && o.addr) (m[unitKey(o.addr)] = m[unitKey(o.addr)] || []).push(o); }); db.close(); fin(m); }; q.onerror = () => { db.close(); fin({}); }; } catch (e) { db.close(); fin({}); } };
+    } catch (e) { fin({}); } setTimeout(() => fin({}), 1500); });
+}
+// 這一筆可以傳給誰：這筆的聯絡人 → 同一戶以前記過的人 → 送信登記的承租人
+function contactsFor(e) {
+  const out = [], seen = new Set(), add = (n, p, src) => { const k = telOf(p); if (!k || seen.has(k)) return; seen.add(k); out.push({ n: n || '', p, src }); };
+  (e.people || []).forEach(x => add(x.n, x.p, '這一筆'));
+  const uk = unitKey(placeOf(e));
+  S.entries.forEach(x => { if (x !== e && (x.people || []).length && unitKey(placeOf(x)) === uk) x.people.forEach(y => add(y.n, y.p, '以前記過')); });
+  (S.conf.book || []).forEach(b => { if (b.u === uk) b.p.forEach(ph => add(b.n, ph, '通訊錄')); });
+  ((ROSTER || {})[uk] || []).forEach(o => (o.phones || []).forEach(ph => { const m = String(ph).match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/); if (m) add(o.tenant, m[0], '送信登記'); }));
+  return out;
+}
+function smsFill(body, e, who) {
+  const it = itemOf(e), nm = (who && who.n || '').trim();
+  return body.replace(/\{稱呼\}/g, nm || '').replace(/^您好/, '您好').replace(/\{我\}/g, S.conf.me || '').replace(/\{地點\}/g, placeOf(e) === '其他' ? '' : placeOf(e))
+    .replace(/\{事情\}/g, it ? '的' + it : '').replace(/\{日期\}/g, `${md(e.d)}（${wd(e.d)}）`).replace(/\{時間\}/g, e.tm || '');
+}
+const smsHref = (p, body) => 'sms:' + telOf(p) + (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(body);
+async function smsSheet(e) {
+  await loadRoster();
+  const T = smsTpls(), list = contactsFor(e); let who = list[0] || null, tp = T.find(t => t.id === S.conf.smsLast) || T[0];
+  openSheet(`<h3 style="margin:0">💬 傳簡訊</h3><div class="hint">${esc(full(e))}</div>
+    <div class="lbl">傳給誰</div><div class="chips" id="smW">${list.map((x, i) => `<button class="chip" data-w="${i}">${esc(x.n || '（沒名字）')} ${esc(x.p)}<small class="hint">・${x.src}</small></button>`).join('')}${canPick() ? '<button class="chip" id="smPick" style="border-color:var(--accent);color:var(--accent);font-weight:700">📱 從通訊錄選</button>' : ''}<button class="chip" data-w="new">＋ 輸入電話</button></div>
+    <div id="smNew" class="row" hidden><input id="smN" placeholder="稱呼，例：陳先生" style="flex:1"><input id="smP" type="tel" placeholder="手機號碼" style="flex:1.3"></div>
+    ${list.length ? '' : canPick() ? `<div class="hint">這一戶（${esc(unitKey(placeOf(e)).replace(/-+$/, ''))}）還沒有電話，按「📱 從通訊錄選」挑一位，以後這一戶就會自動帶出來。</div>` : `<div class="hint">這一戶（${esc(unitKey(placeOf(e)).replace(/-+$/, ''))}）還沒有電話。輸入一次之後會記在這一筆，下次同一戶就會自動出現；也可以先到「☰ 功能 → 📇 住戶通訊錄」匯入手機通訊錄。</div>`}
+    <div class="lbl">用哪個範本　<button class="link" id="smEdit">✎ 管理範本</button></div><div class="chips" id="smT">${T.map(t => `<button class="chip" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div>
+    <textarea id="smB" rows="5" class="big"></textarea><div class="hint">上面的字可以直接改，只改這一則。</div>
+    <div class="row" style="justify-content:flex-end"><button id="smC">📋 複製</button><button class="pri" id="smGo">💬 打開簡訊</button></div>`);
+  const pick = () => who === 'new' ? { n: $('smN').value.trim(), p: $('smP').value.trim() } : who;
+  const regen = () => { $('smB').value = smsFill(tp.body, e, pick()).replace(/^\s*您好/, '您好'); };
+  const mark = () => { $('smW').querySelectorAll('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === (who === 'new' ? 'new' : String(list.indexOf(who))))); $('smT').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tp.id)); $('smNew').style.display = who === 'new' ? '' : 'none'; };
+  if (!list.length && !canPick()) who = 'new';
+  $('smW').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { who = b.dataset.w === 'new' ? 'new' : list[+b.dataset.w]; mark(); regen(); if (who === 'new') $('smP').focus(); });
+  $('smT').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tp = T.find(t => t.id === b.dataset.t); S.conf.smsLast = tp.id; mark(); regen(); });
+  $('smN').oninput = regen;
+  if ($('smPick')) $('smPick').onclick = async () => { const [x] = await pickContacts(false); if (!x) return;
+    e.people = (e.people || []).filter(y => telOf(y.p) !== telOf(x.p)); e.people.unshift({ n: x.n, p: x.p }); save(); // 記在這一筆，以後同一戶自動帶出
+    toast('已記下 ' + (x.n || x.p) + '，下次這一戶會自動帶出'); smsSheet(e); };
+  $('smEdit').onclick = () => smsTplSheet(() => smsSheet(e));
+  const keep = w => { if (!w || !telOf(w.p)) return false; if (!(e.people || []).some(x => telOf(x.p) === telOf(w.p))) { e.people = (e.people || []).concat({ n: w.n, p: w.p }); } save(); return true; };
+  $('smC').onclick = () => { copy($('smB').value); };
+  $('smGo').onclick = () => { const w = pick(); if (!w || !telOf(w.p)) return toast('請先選或輸入手機號碼'); keep(w); location.href = smsHref(w.p, $('smB').value); closeSheet(); renderList(); };
+  mark(); regen();
+}
+// 📇 匯入手機通訊錄（.vcf）：聯絡人名字或備註裡有門牌（153-29-22 或 153號29樓之22）才收進來
+function vcfParse(txt) {
+  const qp = v => { try { return decodeURIComponent(v.replace(/=\r?\n/g, '').replace(/%/g, '%25').replace(/=([0-9A-F]{2})/gi, '%$1')); } catch (e) { return v; } };
+  const lines = String(txt).replace(/\r\n/g, '\n').replace(/=\n/g, '=\u0001').replace(/\n[ \t]/g, '').replace(/=\u0001/g, '=\n').split('\n'), out = []; let c = null;
+  for (const L of lines) { const i = L.indexOf(':'); if (i < 0) continue; const head = L.slice(0, i), key = head.split(';')[0].replace(/^item\d+\./i, '').toUpperCase(); let v = L.slice(i + 1);
+    if (/QUOTED-PRINTABLE/i.test(head)) v = qp(v);
+    v = v.replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/gi, ' ');
+    if (key === 'BEGIN') c = { fn: '', n: '', tel: [], other: [] }; else if (key === 'END' && c) { out.push(c); c = null; }
+    else if (c) { if (key === 'FN') c.fn = v.trim(); else if (key === 'N') c.n = v.split(';').slice(0, 2).reverse().join('').trim(); else if (key === 'TEL') c.tel.push(v.trim()); else if (['ORG', 'NOTE', 'NICKNAME', 'ADR', 'TITLE'].includes(key)) c.other.push(v.replace(/;/g, ' ').trim()); } }
+  return out.map(x => { const name = x.fn || x.n, all = [name, ...x.other].join(' '), u = [name, ...x.other].map(unitKey).find(k => /^\d+-/.test(k)) || ((all.normalize('NFKC').replace(/\s+/g, '').match(/[A-Z0-9]+棟\d+樓(?:之\d+)?/i) || [])[0] || '').toUpperCase();
+    const call = name.replace(/[A-Z0-9]+棟\d+樓(之\d+)?/i, '').replace(/\d+號(\d+[樓F])?([之\-]\d+)?/i, '').replace(/(^|\s)[1-9]\d{0,3}[-_][1-9]\d?([-_之][1-9]\d{0,2})?(?=\s|$|[^\d])/, ' ').trim();
+    return { name, call: call || name, u: u || '', p: x.tel.filter(Boolean), all }; });
+}
+function bookSheet() {
+  const B = S.conf.book || [], ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  openSheet(`<h3 style="margin:0">📇 住戶通訊錄</h3>
+    <div class="hint">現在存了 <b id="bkN">${B.length}</b> 位住戶。傳簡訊時，系統用<b>門牌</b>對到這裡的電話。</div>
+    <div class="card" style="padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--warn-soft)"><b>手機通訊錄的取名方式</b><div>名字前面加門牌，例：<b>153-29-22 林小姐</b>（153號29樓之22）、<b>161-6-1 陳先生</b>。也可以寫完整的「153號29樓之22」，或寫在「公司」「備註」欄。沒有門牌的聯絡人不會被匯入。</div></div>
+    <div class="lbl">從手機匯出聯絡人檔（.vcf）</div>
+    <div class="hint">${ios ? 'iPhone：打開「聯絡人」，用兩隻手指往下滑一次選很多位（或長按清單→選取）→ 分享 → 儲存到「檔案」。再回來這裡按下面的按鈕選那個檔案。' : 'Android：打開「聯絡人」→ 設定 → 匯出 → 存成 .vcf 檔。再回來這裡按下面的按鈕選那個檔案。'}</div>
+    <input type="file" id="bkF" accept=".vcf,text/vcard,text/x-vcard" hidden><button class="pri" id="bkPick">選 .vcf 檔案匯入</button>
+    ${'contacts' in navigator && 'select' in (navigator.contacts || {}) ? '<button id="bkCP">📱 直接從手機通訊錄挑</button>' : ''}
+    <div id="bkRes"></div>
+    ${B.length ? `<details><summary>看已存的 ${B.length} 位</summary><div style="max-height:40vh;overflow:auto">${B.map(b => `<div class="hint">${esc(b.u.replace(/-$/, '').replace(/-+$/, ''))}　${esc(b.n)}　${esc(b.p.join('、'))}</div>`).join('')}</div></details><button class="link" id="bkClr" style="color:#b0392b;align-self:flex-start">全部清掉</button>` : ''}
+    <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">關閉</button></div>`);
+  const take = list => { const ok = list.filter(x => x.u && x.p.length), bad = list.filter(x => !x.u || !x.p.length);
+    const map = new Map((S.conf.book || []).map(b => [b.u + '|' + b.p.map(telOf).join(','), b]));
+    let add = 0; ok.forEach(x => { const k = x.u + '|' + x.p.map(telOf).join(','); if (!map.has(k)) add++; map.set(k, { u: x.u, n: x.call, p: x.p }); });
+    S.conf.book = [...map.values()]; save(); $('bkN').textContent = S.conf.book.length;
+    $('bkRes').innerHTML = `<div class="badge" style="font-size:15px;padding:8px 10px">✓ 讀到 ${list.length} 位：收進 ${ok.length} 位（新的 ${add} 位）${bad.length ? `，${bad.length} 位沒有門牌或電話沒收` : ''}</div>
+      ${bad.length ? `<details><summary>沒收的 ${bad.length} 位（名字前面補上門牌再匯一次）</summary>${bad.slice(0, 80).map(x => `<div class="hint">${esc(x.name || '（沒名字）')}${x.p.length ? '' : '　（沒電話）'}</div>`).join('')}</details>` : ''}`;
+    toast('已匯入 ' + ok.length + ' 位'); };
+  $('bkPick').onclick = () => $('bkF').click();
+  $('bkF').onchange = () => { const f = $('bkF').files[0]; if (!f) return; f.text().then(t => take(vcfParse(t))); };
+  if ($('bkCP')) $('bkCP').onclick = async () => { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true }); take(r.map(c => { const name = (c.name || [])[0] || ''; return { name, call: name.replace(/(^|\s)[1-9]\d{0,3}[-_][1-9]\d?([-_之][1-9]\d{0,2})?/, ' ').replace(/\d+號(\d+[樓F])?([之\-]\d+)?/i, '').trim() || name, u: hasUnit(name) ? unitKey(name) : '', p: c.tel || [] }; })); } catch (e) {} };
+  if ($('bkClr')) $('bkClr').onclick = () => { if (!$('bkClr').dataset.s) { $('bkClr').dataset.s = 1; $('bkClr').textContent = '再按一次確定全部清掉'; return; } S.conf.book = []; save(); bookSheet(); };
+}
+function smsTplSheet(back) {
+  const T = smsTpls().map(t => ({ ...t }));
+  const draw = () => {
+    openSheet(`<h3 style="margin:0">💬 簡訊範本</h3>
+      <div class="hint">可以用的代號：{稱呼} 住戶名字、{地點} 哪一戶、{事情} 東西、{日期} 這筆的日期、{我} 自己的署名。傳的時候會自動換成真的內容。</div>
+      ${T.map((t, i) => `<div class="card" style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="row"><input data-tn="${i}" value="${esc(t.name)}" style="flex:1;font-weight:700"><button class="link" data-td="${i}" style="color:#b0392b">刪除</button></div><textarea data-tb="${i}" rows="3">${esc(t.body)}</textarea></div>`).join('')}
+      <button id="tAdd">＋ 新增一個範本</button>
+      <div class="row" style="justify-content:flex-end"><button id="tCancel">取消</button><button class="pri" id="tOk">儲存</button></div>`);
+    const pull = () => T.forEach((t, i) => { t.name = $('box').querySelector(`[data-tn="${i}"]`).value.trim() || '範本'; t.body = $('box').querySelector(`[data-tb="${i}"]`).value; });
+    $('box').querySelectorAll('[data-td]').forEach(b => b.onclick = () => { pull(); T.splice(+b.dataset.td, 1); draw(); });
+    $('tAdd').onclick = () => { pull(); T.push({ id: uid(), name: '新範本', body: '{稱呼}您好，我是{我}，' }); draw(); };
+    $('tCancel').onclick = () => back ? back() : closeSheet();
+    $('tOk').onclick = () => { pull(); S.conf.smsTpls = T.length ? T : JSON.parse(JSON.stringify(SMS_DEF)); save(); toast('範本已儲存'); back ? back() : closeSheet(); };
+  };
+  draw();
+}
 function renderList() {
   renderLocBar();
   const t = today(), list = S.entries;
@@ -703,6 +820,7 @@ function renderList() {
   document.querySelectorAll('[data-pickday]').forEach(b => b.onclick = () => { const ids = S.entries.filter(e => e.d === b.dataset.pickday).map(e => e.id), all = ids.every(id => picked.has(id)); ids.forEach(id => all ? picked.delete(id) : picked.add(id)); renderList(); });
   $('selbar').hidden = !selMode; $('abar').hidden = selMode; $('mnav').hidden = selMode;
   renderPhone(notDone.filter(e => e.d <= t).length); bindGroups();
+  document.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => smsSheet(find(b.dataset.sms)));
   document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => skipE(find(b.dataset.skip)));
   if (openCaseId && !$('caseV').hidden && !renderList.inCase) { renderList.inCase = true; openCase(openCaseId); renderList.inCase = false; }
   $('selN').textContent = `已選 ${picked.size} 筆`; $('selDel').disabled = !picked.size; $('selDel').textContent = '🗑 刪除'; delete $('selDel').dataset.sure;
@@ -755,7 +873,7 @@ function mailSheet(e) {
   $('mC').onclick = () => { closeSheet(); copy(body); };
 }
 function moreSheet(e) {
-  openSheet(`<div class="go"><button class="cal" id="mCal">📅 上日曆</button><button id="mMail">✉️ 寄信箱</button><button id="mCopy">📋 複製</button></div>
+  openSheet(`<div class="go"><button class="cal" id="mCal">📅 上日曆</button><button id="mMail">✉️ 寄信箱</button><button id="mCopy">📋 複製</button><button id="mSms">💬 簡訊</button></div>
     <div class="row"><button id="mFav" style="flex:1">⭐ 加到常用</button><button id="mCase" style="flex:1">📁 ${e.cid && caseOf(e.cid) ? '換案子' : '放進案子'}</button></div>${e.cid || e.ok ? '' : `<button id="mSkip">${e.skip ? '↩ 恢復成還沒做完' : '🚫 不用做了（從待辦拿掉，紀錄還留著）'}</button>`}
     <button class="pri" id="mStep">✎ 用點選的方式補資料（對象、事項、做了什麼…）</button>
     <h3 style="margin:6px 0 0">或直接改這一行的字</h3><textarea id="mT" class="big" rows="3" data-title="修改這一行">${esc(e.text)}</textarea><div class="tapedit">點一下會打開大字編輯</div>
@@ -764,6 +882,7 @@ function moreSheet(e) {
     <div class="row"><button class="link" id="mDel" style="color:#b0392b;margin-right:auto">刪除</button><button onclick="closeSheet()">取消</button><button class="pri" id="mOk">儲存</button></div>`);
   const ppl = (e.people || []).slice(); pplEditor($('mPpl'), ppl);
   $('mFav').onclick = () => { const tx = fixLine(e.text); if (!S.fav.some(f => f.text === tx)) S.fav.push({ id: uid(), text: tx }); save(); closeSheet(); renderList(); toast('已加到常用'); };
+  $('mSms').onclick = () => smsSheet(e);
   $('mCase').onclick = () => pickCaseSheet(e); if ($('mSkip')) $('mSkip').onclick = () => { closeSheet(); skipE(e); };
   $('mStep').onclick = () => { closeSheet(); editViaComposer(e); };
   $('mCal').onclick = () => calSheet(e); $('mMail').onclick = () => { closeSheet(); mailSheet(e); }; $('mCopy').onclick = () => { closeSheet(); copy(full(e)); };
@@ -776,7 +895,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v33・12/23${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v34・12/23${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -892,12 +1011,21 @@ function pasteSheet() {
 }
 // 聯絡人：只掛在這一筆上。打過的人會出現在下面，點一下就加，不用再打電話號碼
 const telOf = p => String(p).replace(/[^\d+#*]/g, '');
+// 📱 Android Chrome 可以直接打開手機通訊錄挑人（iPhone 不支援，按鈕不會出現）
+const canPick = () => !!(navigator.contacts && navigator.contacts.select);
+const cleanCall = n => String(n || '').replace(/[A-Z0-9]+棟\d+樓(之\d+)?/i, '').replace(/\d+號(\d+[樓F])?([之\-]\d+)?/i, '').replace(/(^|\s)[1-9]\d{0,3}[-_][1-9]\d?([-_之][1-9]\d{0,2})?(?=\s|$|[^\d])/, ' ').trim() || String(n || '').trim();
+async function pickContacts(multiple) {
+  try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: !!multiple }); const out = [];
+    (r || []).forEach(c => { const tels = (c.tel || []).map(t => String(t).trim()).filter(Boolean), mob = tels.find(t => /^(\+?886|0)9/.test(t.replace(/[\s-]/g, ''))) || tels[0]; if (mob) out.push({ n: cleanCall((c.name || [])[0] || ''), p: mob, raw: (c.name || [])[0] || '' }); });
+    if (r && r.length && !out.length) toast('選的人沒有電話'); return out;
+  } catch (e) { return []; }
+}
 function pplEditor(box, arr) {
   const draw = () => {
     const have = new Set(arr.map(x => x.n + '|' + x.p)), seen = new Set(), recent = [];
     for (const e of S.entries) for (const x of e.people || []) { const k = x.n + '|' + x.p; if (!have.has(k) && !seen.has(k)) { seen.add(k); recent.push(x); } }
     box.innerHTML = `${arr.length ? `<div class="chips">${arr.map((x, i) => `<button class="chip on" data-rm="${i}">${esc(x.n)} ${esc(x.p)} ✕</button>`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:6px"><input id="pN" placeholder="名字，例：福興小胖" enterkeyhint="next" style="flex:1"><input id="pP" type="tel" placeholder="電話" enterkeyhint="done" style="flex:1"><button class="sm" id="pAdd">加</button></div>
+      <div class="row" style="margin-top:6px"><input id="pN" placeholder="名字，例：福興小胖" enterkeyhint="next" style="flex:1"><input id="pP" type="tel" placeholder="電話" enterkeyhint="done" style="flex:1"><button class="sm" id="pAdd">加</button></div>${canPick() ? '<button id="pPick" style="margin-top:6px;width:100%">📱 從手機通訊錄選</button>' : ''}
       <div id="pSug" class="chips" style="margin-top:6px"></div>`;
     const sug = () => { const q = $('pN').value.trim(), pq = $('pP').value.replace(/\D/g, '');
       const list = recent.filter(x => (!q || x.n.includes(q)) && (!pq || x.p.replace(/\D/g, '').includes(pq))).slice(0, 8);
@@ -906,6 +1034,7 @@ function pplEditor(box, arr) {
     box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { arr.splice(+b.dataset.rm, 1); draw(); });
     const add = () => { const n = $('pN').value.trim(), p = $('pP').value.trim(); if (!n && !p) return; arr.push({ n, p }); draw(); toast('已加入聯絡人'); };
     $('pAdd').onclick = add;
+    if ($('pPick')) $('pPick').onclick = async () => { const L = await pickContacts(true); L.forEach(x => { if (!arr.some(y => telOf(y.p) === telOf(x.p))) arr.push({ n: x.n, p: x.p }); }); if (L.length) { draw(); toast('已加入 ' + L.length + ' 位'); } };
     $('pN').oninput = sug; $('pP').oninput = sug;
     $('pN').onkeydown = ev => { if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Enter') { ev.preventDefault(); $('pP').focus(); } };
     $('pP').onkeydown = ev => { if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Enter') { ev.preventDefault(); add(); } };
