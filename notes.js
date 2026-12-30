@@ -1,11 +1,11 @@
 /* 住戶備註：送信登記、工作日誌共用。一戶一則，跟著門牌走；存在這台，有設定雲端就跟另一台同步。
-   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）。 */
+   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）、g:編號（同一個聯絡人：姓名、電話）、m:門牌（這一戶屬於哪一個聯絡人；一戶一筆，兩台各加各的不會互相蓋掉，單獨的車位也可以）。 */
 const NOTES = (() => {
   const BETA = /-beta/.test(location.pathname), KEY = 'rental-notes' + (BETA ? '-beta' : ''), SPACE = 'notes' + (BETA ? '-beta' : '');
   const ROLES = [['owner', '登記人'], ['agent', '包租代管'], ['user', '實際使用人']];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let N, idx = null, creds = () => null, changed = () => {}, busy = false, again = false, timer = 0, err = '';
-  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); idx = null; };
+  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); if (!N.gv) { N.gv = 1; N.rev = 0; } idx = null; }; // gv：舊版不認得 g:、m:，更新後要從頭再拿一次
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(N)); idx = null; return true; } catch (e) { err = '這台存不下了'; return false; } };
   load();
   addEventListener('storage', e => { if (e.key === KEY) { load(); changed(); } }); // 同一台開著兩個工具
@@ -24,7 +24,8 @@ const NOTES = (() => {
     live('d:').forEach(k => { const d = N.r[k].d; const add = (l, f) => (l || []).forEach(a => { if (!info[a] || !f) info[a] = { key: a, c: k.slice(2), s: d.s, ...f }; }); add(d.x, { gone: 1 }); add(d.r, { auto: 1 }); add(d.a); });
     [...live('n:'), ...live('l:')].forEach(k => { const n = N.r[k].d, a = n.a; if (!info[a]) info[a] = { key: a, c: n.c || '', s: '' }; });
     Object.values(info).forEach(x => { const t = tailOf(x.key); if (t) (by[t] = by[t] || []).push(x); });
-    return idx = { by, info };
+    const grp = {}, of = {}; live('m:').sort().forEach(k => { const g = rec('g:' + N.r[k].d.g), a = k.slice(2); if (g) (of[a] = grp[N.r[k].d.g] = grp[N.r[k].d.g] || { id: N.r[k].d.g, n: g.n || '', p: g.p || '', a: [] }).a.push(a); });
+    return idx = { by, info, of };
   }
   // 從一行字找是哪一戶：0 戶＝沒寫門牌或清冊沒有；1 戶＝就是它；好幾戶＝給他選
   function find(text) {
@@ -59,11 +60,22 @@ const NOTES = (() => {
   const del = (a, seen) => { load(); drop(seen); save(); write('n:' + keyOf(a), blank(a), true); };
   const list = () => { const m = {}; live('n:').forEach(k => { m[k.slice(2)] = []; }); live('l:').forEach(k => { const a = N.r[k].d.a; (m[a] = m[a] || []).push(k); }); return Object.keys(m).map(a => join(a, m[a])).sort((p, q) => (p.c + p.a).localeCompare(q.c + q.a, 'zh-Hant', { numeric: true })); };
   const areas = () => live('d:').map(k => ({ c: k.slice(2), s: N.r[k].d.s, a: [...new Set([...N.r[k].d.a, ...(N.r[k].d.r || []), ...(N.r[k].d.x || [])])], n: N.r[k].d.a.length }));
+  /* ---- 同一個聯絡人：自己設定哪幾戶是找同一個人 ---- */
+  // 比對用的電話：拿掉 -、空格、括號，+886 換成 0；一格有好幾支就分開
+  const tels = s => [...new Set((String(s || '').normalize('NFKC').replace(/(^|\D)\+?886[-\s]*(?:\(0\)|0)?/g, '$10').replace(/[()]/g, '').replace(/[ \t]*[-‐-―−.][ \t]*/g, '-').match(/0\d{1,3}[-\s]?\d{3,4}[-\s]?\d{3,4}(?!\d)/g) || []).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9))];
+  const groupOf = a => index().of[keyOf(a)] || null;
+  function ungroup(id) { load(); const at = Date.now(), off = k => { N.r[k] = { ...N.r[k], x: 1, mt: Math.max(at, N.r[k].mt + 1) }; }; live('m:').filter(k => N.r[k].d.g === id).forEach(off); if (rec('g:' + id)) off('g:' + id); save(); soon(); }
+  // seen＝打開時看到的那幾戶：只動這次加的、拿掉的，另一台同時加的會留著。被搬走後剩不到 2 戶的舊組就拆開
+  function setGroup(id, c, keys, seen) { load(); id = id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const at = Date.now(), from = new Set(); keys = uniq(keys.map(keyOf));
+    setD('g:' + id, { n: c.n || '', p: c.p || '' }, at);
+    keys.forEach(a => { const o = rec('m:' + a); if (o && o.g === id) return; if (o) from.add(o.g); setD('m:' + a, { g: id }, at); });
+    (seen || []).forEach(a => { const o = rec('m:' + a); if (!keys.includes(a) && o && o.g === id) N.r['m:' + a] = { ...N.r['m:' + a], x: 1, mt: Math.max(at, N.r['m:' + a].mt + 1) }; });
+    const ok = save(); from.forEach(g => { if (live('m:').filter(k => N.r[k].d.g === g).length < 2) ungroup(g); }); soon(); return ok; }
   const isEmpty = n => !n || (!n.note && ROLES.every(([r]) => !(n[r] || {}).n && !(n[r] || {}).p));
   // 電話：一格可以有好幾支；備註的字裡面寫到的電話也抓出來，可以直接撥
   const phonesIn = s => [...new Set((String(s || '').normalize('NFKC').match(/0\d{1,3}[-\s]?\d{3,4}[-\s]?\d{3,4}(?:#\d+)?/g) || []).map(x => x.trim()).filter(x => x.replace(/#.*/, '').replace(/\D/g, '').length >= 9))];
   function contacts(a) {
-    const n = get(a), out = []; if (!n) return out;
+    const n = get(a), out = [], g = groupOf(a); if (g) { const l = phonesIn(g.p); (l.length ? l : tels(g.p)).forEach(p => out.push({ n: g.n, p, src: '同一個聯絡人' })); } if (!n) return out;
     ROLES.forEach(([r, nm]) => { const x = n[r] || {}; phonesIn(x.p).forEach(p => out.push({ n: x.n || '', p, src: nm })); });
     String(n.note || '').split('\n').forEach(l => phonesIn(l).forEach(p => out.push({ n: '', p, src: '備註：' + l.replace(p, '').trim().slice(0, 16) })));
     return out;
@@ -119,9 +131,9 @@ const NOTES = (() => {
       if (!j.ok) throw new Error(j.err || '雲端回傳錯誤'); if (!(j.v >= 2) || j.space !== SPACE) throw new Error('雲端程式還是舊版，請先更新'); return j; } finally { clearTimeout(t); }
   }
   const dirty = () => Object.keys(N.r).filter(k => N.r[k].mt !== N.r[k].sy);
-  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlb]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
+  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlbgm]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
   function soon() { clearTimeout(timer); timer = setTimeout(sync, 1500); }
-  const rowV = (k, d) => k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
+  const rowV = (k, d) => k[0] === 'g' ? ['同一個聯絡人', '', '', [d.n, d.p].filter(Boolean).join(' '), '', ''] : k[0] === 'm' ? [k.slice(2), '', '', ((rec('g:' + d.g) || {}).n || ''), '設成同一個聯絡人', ''] : k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
   async function sync() {
     const c = creds(); if (!c || !c.url) return false; if (busy) { again = true; return false; }
     busy = true; let ch = false, ok = false;
@@ -139,5 +151,5 @@ const NOTES = (() => {
     busy = false; if (ch) changed(); if (again) { again = false; soon(); } return ok;
   }
   const clear = () => { try { localStorage.removeItem(KEY); } catch (e) {} load(); };
-  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, html, readBook, takeBook, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; } };
+  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, tels, groupOf, setGroup, ungroup, html, readBook, takeBook, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; } };
 })();
