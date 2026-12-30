@@ -69,6 +69,7 @@ button.del{background:#b0392b;border-color:#b0392b;color:#fff;font-weight:700}
 .filters .chips .chip{font-size:14px;padding:4px 11px}
 .tile{cursor:pointer}
 .ppl{display:flex;flex-direction:column;gap:4px;font-size:15px;background:var(--bg);border-radius:10px;padding:6px 10px}
+.dialed{font-size:15px;color:#5a3d8a;background:#f1e8fb;border-radius:10px;padding:6px 10px}.dialed .link{margin-left:8px}.dlt{margin-right:6px;color:#5a3d8a;background:#f1e8fb;border-radius:6px;padding:0 6px;white-space:nowrap}
 .pp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pb{color:var(--accent);text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 8px;font-size:14px}
 .bigEd{position:fixed;inset:0;z-index:40;background:var(--card);display:flex;flex-direction:column}
@@ -527,6 +528,10 @@ function full(e) { return e.text + (e.ok ? '_OK' : ''); }
 let selMode = false; const picked = new Set();
 // 清單一行：開頭的站名每筆都一樣，先拿掉省空間（點開還是完整的）
 const shortT = t => { for (const n of siteNames()) if (n && t.startsWith(n) && t.length > n.length + 2) return t.slice(n.length).replace(/^[，,\s]+/, ''); return t; };
+// 按下撥號的當下記一筆「已撥電話」：只加在這筆上，不會打勾完成，也不會寫進日曆和信件
+const dialTxt = c => { const d = new Date(c.at), p2 = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function markDial(e, x) { e.calls = [...(e.calls || []), { at: Date.now(), n: x.n || '', p: x.p || '' }].slice(-20); save(); setTimeout(() => { renderList(); toast('已記下：已撥電話'); }, 50); }
+const callsHTML = e => { const l = e.calls || [], c = l[l.length - 1]; return c ? `<div class="dialed">📞 ${dialTxt(c)} 已撥電話${c.n ? `（${esc(c.n)}）` : ''}${l.length > 1 ? `，共 ${l.length} 次` : ''}<button class="link" data-undial="${e.id}">取消這次</button></div>` : ''; };
 function entryHTML(e, showDate) {
   const age = !e.ok && showDate ? daysAgo(e.d) : 0; // 負的＝還沒到
   if (selMode) return `<div class="entry ${picked.has(e.id) ? 'sel' : ''}" data-pick="${e.id}"><div class="t"><span class="ckb">${picked.has(e.id) ? '✓' : ''}</span><b>${md(e.d)}${e.tm ? ' ' + e.tm : ''}</b>　${esc(full(e))}</div></div>`;
@@ -535,15 +540,17 @@ function entryHTML(e, showDate) {
     const ic = ((e.people || []).length ? '📞' : '') + (cs ? '📁' : '') + (e.cal ? '📅' : '');
     return `<div class="erow ${e.ok || e.skip ? 'ok' : ''} ${age >= 7 ? 'old' : ''}"><button class="bigck" data-ok="${e.id}" aria-label="${e.ok ? '取消做完' : '做完了'}">${e.ok ? '✓' : ''}</button>
       <div class="ed" data-rmore="${e.id}">${showDate ? md(e.d) : e.tm || ''}${showDate && age ? `<small class="${age > 0 ? 'late' : ''}">${age > 0 ? age + '天前' : '還有' + (-age) + '天'}</small>` : ''}</div>
-      <div class="et" data-rmore="${e.id}">${e.skip ? '<span class="skt">不用做了</span>' : ''}${esc(shortT(full(e)))}</div><span class="ei" data-rmore="${e.id}">${ic}<b>${openRow === e.id ? '▴' : '▾'}</b></span></div>`
+      <div class="et" data-rmore="${e.id}">${e.skip ? '<span class="skt">不用做了</span>' : ''}${(e.calls || []).length ? `<small class="dlt">已撥 ${dialTxt(e.calls[e.calls.length - 1]).split(' ')[0]}</small>` : ''}${esc(shortT(full(e)))}</div><span class="ei" data-rmore="${e.id}">${ic}<b>${openRow === e.id ? '▴' : '▾'}</b></span></div>`
       + (openRow !== e.id ? '' : `<div class="erx"><div class="t">${esc(full(e))}</div>
-        ${(e.people || []).length ? `<div class="ppl">${e.people.map(x => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
+        ${(e.people || []).length ? `<div class="ppl">${e.people.map((x, i) => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" data-dl="${e.id}" data-di="${i}" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
+        ${callsHTML(e)}
         ${cs ? `<button class="casechip" data-case="${e.cid}">📁 ${esc(cs.title)}　${prog(cs).done}/${prog(cs).n}</button>` : ''}
         <div class="acts"><button class="sm" data-call="${e.id}">📞 電話</button><button class="sm" data-sms="${e.id}">💬 簡訊</button><button class="sm cal" data-cal="${e.id}">📅 日曆${e.cal ? '（已上）' : ''}</button><button class="sm" data-mail="${e.id}">✉️ 寄信</button><button class="sm" data-copy="${e.id}">📋 複製</button>${e.cid || e.ok ? '' : `<button class="sm" data-skip="${e.id}">${e.skip ? '↩ 恢復成還沒做' : '🚫 不用做了'}</button>`}<button class="sm" data-more="${e.id}">更多…</button></div></div>`);
   }
   return `<div class="entry ${e.ok ? 'ok' : ''} ${age >= 7 ? 'old' : ''}"><div class="rw"><button class="bigck" data-ok="${e.id}" aria-label="${e.ok ? '取消做完' : '做完了'}">${e.ok ? '✓' : ''}</button>
     <div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="when">${showDate ? `${md(e.d)}（${wd(e.d)}）` : ''}${e.tm ? ` ${e.tm}` : ''}${showDate && age ? `<span class="hint">　${age > 0 ? age + ' 天前' : '還有 ' + (-age) + ' 天'}</span>` : ''}</div><div class="t" data-tmore="${e.id}">${esc(full(e))}</div>
-    ${(e.people || []).length ? `<div class="ppl">${e.people.map(x => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
+    ${(e.people || []).length ? `<div class="ppl">${e.people.map((x, i) => `<span class="pp"><b>${esc(x.n || '（沒寫名字）')}</b>${x.p ? `<a class="pb" data-dl="${e.id}" data-di="${i}" href="tel:${esc(telOf(x.p))}">📞 ${esc(x.p)}</a><a class="pb" href="sms:${esc(telOf(x.p))}">💬</a>` : ''}</span>`).join('')}</div>` : ''}
+    ${callsHTML(e)}
     <div class="meta">${cs ? `<button class="casechip" data-case="${e.cid}">📁 ${esc(cs.title)}　${prog(cs).done}/${prog(cs).n}</button>` : ''}${e.ok && e.okAt && e.okAt !== e.d ? `<span class="hint">✓ ${md(e.okAt)} 完成</span>` : ''}${e.cal ? '<span class="hint">📅已上日曆</span>' : ''}${e.mail ? '<span class="hint">✉️已寄</span>' : ''}<span style="flex:1"></span><button class="sm" data-more="${e.id}">更多…</button></div></div></div></div>`;
 }
 // 篩選：狀態按鈕＋搜尋字；有篩選時改成一條按時間排的清單
@@ -732,21 +739,18 @@ function smsPreviewHTML(body, e, who) {
   const V = { 稱呼: (who && who.n) || '陳先生', 我: S.conf.me || '（設定裡的署名）', 地點: pl, 事情: it ? '的' + it : '', 日期: e ? `${md(e.d)}（${wd(e.d)}）` : '12/25（五）', 時間: (e && e.tm) || '' };
   return String(body).split(/(\{[^{}]+\})/).map(x => { const m = x.match(/^\{(.+)\}$/); return m && m[1] in V ? `<mark class="smv">${esc(V[m[1]])}</mark>` : esc(x); }).join('').replace(/\n/g, '<br>');
 }
-// 📞 打電話：跟簡訊同一套找人方式（這一筆 → 同一戶以前記過 → 通訊錄 → 送信登記），打完可以直接勾掉
-async function callSheet(e, after) {
+// 📞 打電話：跟簡訊同一套找人方式（這一筆 → 同一戶以前記過 → 通訊錄 → 送信登記），按下就記「已撥電話」
+async function callSheet(e) {
   await loadRoster();
   const list = contactsFor(e);
-  if (after) return openSheet(`<h3 style="margin:0">📞 打完了嗎？</h3><div class="hint">${esc(full(e))}</div>
-      <button class="pri big" id="clOk">✓ 聯絡好了，這筆做完了</button><button id="clAgain">沒接通，等一下再打</button><button id="clClose">關閉</button>`),
-    $('clOk').onclick = () => { closeSheet(); if (!e.ok) tick(e); }, $('clAgain').onclick = () => callSheet(e), $('clClose').onclick = closeSheet;
-  openSheet(`<h3 style="margin:0">📞 打電話</h3><div class="hint">${esc(full(e))}</div>
+  openSheet(`<h3 style="margin:0">📞 打電話</h3><div class="hint">${esc(full(e))}</div><div class="hint">按下去會在這筆記下「已撥電話」，做完了再自己打勾。</div>
     ${list.length ? list.map((x, i) => `<a class="pri big callb" href="tel:${esc(telOf(x.p))}" data-cl="${i}">📞 ${esc(x.n || '（沒名字）')}　${esc(x.p)}<small>${x.src}</small></a>`).join('')
       : `<div class="hint">這一戶（${esc(unitKey(placeOf(e)).replace(/-+$/, ''))}）還沒有電話。${canPick() ? '按「📱 從通訊錄選」挑一位，' : '輸入一次，'}以後這一戶就會自動帶出來。</div>`}
     ${canPick() ? '<button id="clPick" style="border-color:var(--accent);color:var(--accent);font-weight:700">📱 從通訊錄選</button>' : ''}
     <details ${list.length || canPick() ? '' : 'open'}><summary>＋ 輸入電話</summary><div class="row" style="margin-top:6px"><input id="clN" placeholder="稱呼，例：陳先生" style="flex:1"><input id="clP" type="tel" placeholder="電話" style="flex:1.3"></div><button id="clGo" style="margin-top:6px;width:100%">📞 打這支</button></details>
     <div class="row" style="justify-content:flex-end"><button id="clClose">關閉</button></div>`);
   const keep = x => { if (!(e.people || []).some(y => telOf(y.p) === telOf(x.p))) { e.people = [{ n: x.n, p: x.p }].concat(e.people || []); save(); } };
-  const dial = x => { keep(x); setTimeout(() => callSheet(e, true), 600); }; // 撥號後回來，問打完了嗎
+  const dial = x => { keep(x); markDial(e, x); setTimeout(closeSheet, 50); }; // 當下就記；做完了沒，由他自己打勾
   $('box').querySelectorAll('[data-cl]').forEach(a => a.onclick = () => dial(list[+a.dataset.cl]));
   if ($('clPick')) $('clPick').onclick = async () => { const [x] = await pickContacts(false); if (!x) return; keep(x); toast('已記下 ' + (x.n || x.p) + '，下次這一戶會自動帶出'); callSheet(e); };
   $('clGo').onclick = () => { const x = { n: $('clN').value.trim(), p: $('clP').value.trim() }; if (!telOf(x.p)) return toast('請輸入電話'); dial(x); location.href = 'tel:' + telOf(x.p); };
@@ -874,6 +878,8 @@ function renderList() {
   document.querySelectorAll('[data-pickday]').forEach(b => b.onclick = () => { const ids = S.entries.filter(e => e.d === b.dataset.pickday).map(e => e.id), all = ids.every(id => picked.has(id)); ids.forEach(id => all ? picked.delete(id) : picked.add(id)); renderList(); });
   $('selbar').hidden = !selMode; $('abar').hidden = selMode; $('mnav').hidden = selMode;
   renderPhone(notDone.filter(e => e.d <= t).length); bindGroups();
+  document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => { const e = find(b.dataset.dl); markDial(e, e.people[+b.dataset.di]); }));
+  document.querySelectorAll('[data-undial]').forEach(b => b.onclick = () => { const e = find(b.dataset.undial); e.calls = e.calls.slice(0, -1); if (!e.calls.length) delete e.calls; save(); renderList(); toast('已取消'); });
   document.querySelectorAll('[data-call]').forEach(b => b.onclick = () => callSheet(find(b.dataset.call)));
   document.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => smsSheet(find(b.dataset.sms)));
   document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => skipE(find(b.dataset.skip)));
@@ -950,7 +956,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v34・12/23${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v35・12/30${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
