@@ -490,6 +490,7 @@ async function loadFile(file) {
   if (!R) return alert('看不出這是催收表或送信紀錄。\n催收表要有「物件地址」「承租人」「連絡電話」這幾欄。');
   const n = Object.keys(R.roster).length, owe = Object.values(R.roster).filter(o => o.amount > 0).length;
   if (SY.url && IS_PHONE) return alert('同步開著的時候，催收表請在電腦放入，手機會自動收到名單。');
+  if (SY.url) { while (syncing) await new Promise(r => setTimeout(r, 50)); await syncNow(); } // 另一台可能已經換月了，先跟上再比
   if (SY.url && Object.keys(S.roster).length && (R.title || file.name.replace(/\.\w+$/, '')) !== S.title) return monthSheet(R, file, n, owe);
   if (Object.keys(S.roster).length && !confirm(`換成這份新名單？\n${R.title || file.name}：共 ${n} 戶，其中 ${owe} 戶有欠款。\n\n之前的紀錄會保留在工作日誌裡。`)) return;
   const title = R.title || file.name.replace(/\.\w+$/, '');
@@ -994,7 +995,7 @@ function noteLine(e, X = S) {
 // X：不給就是這個月；給 PREV 就是上個月（補晚到的紀錄）
 async function buildMaster(X = S) {
   const src = X === S ? await DB.get('kv', 'src') : X.src, inX = X === S ? inRound : () => true;
-  if (!src || !src.buf) return null;
+  if (!src || !src.buf || (X === S && !S.srcName)) return null;
   const file = new File([src.buf], src.name);
   const allSheets = await readWorkbook(file), hadOurs = allSheets.some(s => OUR_SHEETS.includes(s.name));
   const sheets = allSheets.filter(s => !OUR_SHEETS.includes(s.name)), h = findHeader(sheets, m => '物件地址' in m && ('承租人' in m || '連絡電話' in m));
@@ -1361,7 +1362,8 @@ try { SY = Object.assign(SY, JSON.parse(localStorage.getItem(SYKEY) || '{}')); }
 function setSY(url, key) { SY = { url, key }; try { localStorage.setItem(SYKEY, JSON.stringify(SY)); } catch (e) {} }
 const LOOK = () => !IS_PHONE && !!SY.url;
 var PREV = null; // 上個月（只在電腦）：{ rosterAt, title, cols, roster, events, src, late:[晚到還沒寫回的紀錄編號] }
-const isOwner = () => !!S.owner && S.owner === S.rosterAt;
+// 雲端的名單只有電腦能換；手機以前自己放過的表不算
+const isOwner = () => !IS_PHONE && !!S.owner && S.owner === S.rosterAt;
 const evDirty = e => !!e.pid && (e.mt || e.ts) !== e.sy;
 const cfgDirty = () => (S.cfgAt || 0) > ((S.cloud || {}).cfg || 0);
 const hasDirty = () => !!SY.url && (S.events.some(evDirty) || cfgDirty() || (isOwner() && (S.cloud || {}).sent !== S.rosterVer));
@@ -1411,9 +1413,11 @@ async function takePull(res) {
   if (P && P.id !== S.rosterAt && (!isOwner() || P.id > S.rosterAt)) { // 電腦換了新的名單
     stampPid();
     const mine = S.events.filter(e => e.pid === S.rosterAt);
-    if (P.title === S.title) mine.forEach(e => { e.pid = P.id; delete e.sy; }); // 同一個月的名單，紀錄接過去
-    else if (!C.joined && mine.length) await exportFile(false); // 第一次開同步，但這台放的是別的月份：先存一份檔案，免得不見
-    S.roster = {}; S.rosterAt = P.id; S.title = P.title; S.cols = P.cols || []; S.owner = 0; S.srcName = ''; justDone.clear(); changed = true;
+    const same = P.title === S.title;
+    if (same) mine.forEach(e => { e.pid = P.id; delete e.sy; }); // 同一個月的名單，紀錄接過去
+    else if (!C.joined && Object.keys(S.roster).length) await exportFile(false); // 第一次開同步，但這台放的是別的月份：先存一份檔案，免得不見
+    if (!same) S.srcName = ''; // 別的月份的原檔不能拿來寫這個月的主表
+    S.roster = {}; S.rosterAt = P.id; S.title = P.title; S.cols = P.cols || []; S.owner = 0; justDone.clear(); changed = true;
   }
   if (P) C.joined = 1;
   for (const r of res.records || []) {
@@ -1495,6 +1499,7 @@ async function monthSheet(R, file, n, owe) {
     <p><b>${esc(S.title)}</b> → <b>${esc(title)}</b><br>新名單共 ${n} 戶，其中 ${owe} 戶有欠款。</p>
     <div class="syncbar"><span>📱 手機上次同步：<b>${seenTxt(((S.cloud || {}).seen || {}).phone)}</b><br>手機如果在這之後還有記東西，先打開手機的送信登記連網一次，再換。</span></div>
     ${syncErr ? `<div class="syncbar">⚠ 現在同步不了：${esc(syncErr)}</div>` : ''}
+    ${S.srcName ? '' : `<div class="syncbar">⚠ 這台沒有「${esc(S.title)}」的原檔，備份不會是寫好紀錄的公司主表。<b>請改在當初放催收表的那台電腦換月。</b></div>`}
     ${left ? `<div class="syncbar">⚠ 還有 <b>${left}</b> 筆紀錄沒寫回主表。換月時會寫進備份檔。</div>` : ''}
     ${uf ? `<div class="syncbar">📞 有 <b>${uf}</b> 通電話沒填結果，備份裡只會有日期。<span class="grow"></span><button class="small" id="moFill">去填</button></div>` : ''}
     ${late ? `<div class="syncbar">⚠ 再上一個月還有 <b>${late}</b> 筆晚到的沒下載，換月後就會刪掉。<span class="grow"></span><button class="small" id="moLate">先下載</button></div>` : ''}
@@ -1508,7 +1513,7 @@ async function monthSheet(R, file, n, owe) {
     $('moGo').disabled = true;
     try {
       while (syncing) await new Promise(r => setTimeout(r, 100));
-      const buf = await file.arrayBuffer(), src = await DB.get('kv', 'src'), M = src && src.buf ? await buildMaster() : null, d = new Date();
+      const buf = await file.arrayBuffer(), src = S.srcName ? await DB.get('kv', 'src') : null, M = src && src.buf ? await buildMaster() : null, d = new Date();
       if (M) download(M.blob, `${M.name}_備份${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`); else await exportFile(false);
       const evs = S.events.filter(e => inRound(e));
       await setPrev({ rosterAt: S.rosterAt, title: S.title, cols: S.cols, roster: S.roster, events: clone(evs), src: src || null, late: [] });
@@ -1525,8 +1530,10 @@ async function monthSheet(R, file, n, owe) {
 // 工作日誌已經設定過雲端的話，直接拿來用
 function logSync() { for (const k of ['worklog-v1-sync', 'worklog-beta-sync']) try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v && v.url && v.key) return v; } catch (e) {} return null; }
 async function startSync(url, key) {
-  await callSync('pull', { since: Number.MAX_SAFE_INTEGER }, { url, key }); // 先試連線，不對就不開
-  if (!IS_PHONE && S.srcName && !S.owner) S.owner = S.rosterAt;
+  const P = (await callSync('pull', { since: Number.MAX_SAFE_INTEGER }, { url, key })).period; // 先試連線，不對就不開
+  // 雲端已經有名單：一律跟雲端走，不會拿這台的蓋過去。要換月，開好同步再在電腦放新表
+  if (P && P.id !== S.rosterAt && Object.keys(S.roster).length && P.title !== S.title && !confirm(`雲端現在是「${P.title}」，這台放的是「${S.title}」。\n\n開始同步後，這台會換成「${P.title}」的名單；這台原本的先自動存成一份檔案。\n${IS_PHONE ? '' : `如果是要換成「${S.title}」，開好同步後再放入一次那份催收表。\n`}\n要開始嗎？`)) throw Object.assign(new Error('沒有開始同步，這台的資料沒有動'), { stop: 1 });
+  if (IS_PHONE || (P && P.id !== S.rosterAt)) S.owner = 0; else if (S.srcName && !S.owner) S.owner = S.rosterAt;
   if (isOwner() && !S.rosterVer) S.rosterVer = Date.now();
   S.cloud = {}; S.events.forEach(e => { delete e.sy; }); stampPid(); setSY(url, key); render(); return syncNow();
 }
@@ -1549,7 +1556,7 @@ function syncSheet() {
   $('syGo').onclick = async () => {
     const u = $('syU').value.trim(), k = $('syK').value.trim(); if (!u || !k) return toast('網址和密碼都要填');
     $('syGo').disabled = true; $('syMsg').textContent = '連線中…';
-    try { await startSync(u, k); closeSheet(); toast(syncErr ? '⚠ ' + syncErr : '同步已經打開'); } catch (e) { $('syMsg').textContent = '⚠ 連不上：' + (e.message || e); $('syGo').disabled = false; }
+    try { await startSync(u, k); closeSheet(); toast(syncErr ? '⚠ ' + syncErr : '同步已經打開'); } catch (e) { $('syMsg').textContent = (e.stop ? '' : '⚠ 連不上：') + (e.message || e); $('syGo').disabled = false; }
   };
 }
 async function takeSyncHash() {
