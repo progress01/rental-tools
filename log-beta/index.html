@@ -535,7 +535,18 @@ const dialTxt = c => { const d = new Date(c.at), p2 = n => String(n).padStart(2,
 function markDial(e, x) { e.calls = [...(e.calls || []), { at: Date.now(), n: x.n || '', p: x.p || '' }].slice(-20); save(); setTimeout(() => { renderList(); toast('已記下：已撥電話'); }, 50); }
 const callsHTML = e => { const l = e.calls || [], c = l[l.length - 1]; return c ? `<div class="dialed">📞 ${dialTxt(c)} 已撥電話${c.n ? `（${esc(c.n)}）` : ''}${l.length > 1 ? `，共 ${l.length} 次` : ''}<button class="link" data-undial="${e.id}">取消這次</button></div>` : ''; };
 // 📇 住戶備註：字裡面有門牌就自動認；對到好幾戶才請他點；不掛也沒關係。e.hu＝他自己選的那一戶，''＝說了不要掛
-const huOf = e => { if (e.hu != null) return e.hu ? [NOTES.info(e.hu) || { key: e.hu, c: '' }] : []; return NOTES.find(e.text); };
+// 案子也能掛一戶（c.hu）；案子掛了，底下每一步都跟著
+const huKey = k => [NOTES.info(k) || { key: k, c: '' }];
+const caseHu = c => c.hu != null ? (c.hu ? huKey(c.hu) : []) : NOTES.find((c.site || '') + (c.place || '') + (c.place ? '' : '，' + c.title));
+const isCase = x => S.cases.includes(x), tgt = id => find(id) || caseOf(id);
+const huOf = e => { if (isCase(e)) return caseHu(e); if (e.hu != null) return e.hu ? huKey(e.hu) : [];
+  const c = caseOf(e.cid); if (c && c.hu === '') return []; const l = NOTES.find(e.text); return c && c.hu && (l.length !== 1) ? huKey(c.hu) : l; };
+// 選了社區、門牌之後：工作地點和地點要填什麼。常去的站照平常寫「161號6樓之1」，其他地方寫完整的路名
+function huPlace(key) {
+  const x = NOTES.info(key) || { s: '' }, a = String(x.s || '').replace(/站?[捷交][\d.,、]+$/, '').replace(/站$/, ''), site = siteNames().find(n => a && n.replace(/站$/, '') === a);
+  return { site: site || (a ? a + '站' : ''), known: !!site, place: site && (siteOf(site).blds || []).length ? key.replace(/^.*?(路|街|大道)(\d+段)?(?=\d)/, '') : key };
+}
+function caseHuHTML(c) { const l = caseHu(c), one = l.length === 1; return `<div class="nbtn"><span>📍 ${one ? `<b>${esc(l[0].c)} ${esc(l[0].key)}</b>` : c.place ? `${esc([c.site, c.place].filter(Boolean).join(' '))}（還沒掛到哪一戶）` : '還沒掛地點'}</span><button class="link" data-hp="${c.id}">${one ? '換一戶' : '掛地點'}</button></div>${huHTML(c)}`; }
 function huHTML(e) {
   const l = huOf(e); if (!l.length) return '';
   if (l.length > 1) return `<div class="nbtn"><span class="hint">📇 是哪一戶？（不選也可以）</span>${l.slice(0, 6).map(x => `<button class="sm" data-hu="${e.id}" data-hk="${esc(x.key)}">${esc(x.c)} ${esc(x.key)}</button>`).join('')}<button class="link" data-hu="${e.id}" data-hk="">都不是</button></div>`;
@@ -543,13 +554,13 @@ function huHTML(e) {
 }
 function huLine(e) { const x = huOf(e)[0]; if (!x) return;
   openSheet(`<h3 style="margin:0">📇 備註加一句話</h3><div class="hint">${esc(x.c)} ${esc(x.key)}</div>${NOTES.html(x.key)}<textarea id="hlT" rows="2" class="big" placeholder="例：改找陳太太 0912-345-678"></textarea><div class="hint">會加在這一戶備註的最後，這一戶的每一筆都看得到。要改欄位請到電腦的送信登記「📇 住戶備註」。</div>
-    <div class="row"><button class="link" id="hlX" style="margin-right:auto">這筆不是這一戶</button><button onclick="closeSheet()">取消</button><button class="pri" id="hlOk">加上去</button></div>`);
+    <div class="row"><button class="link" id="hlX" style="margin-right:auto">不是這一戶</button><button onclick="closeSheet()">取消</button><button class="pri" id="hlOk">加上去</button></div>`);
   $('hlOk').onclick = () => { const v = $('hlT').value.trim(); if (!v) return toast('請先寫一句話'); NOTES.addLine(x.key, v); closeSheet(); renderList(); toast('已加到這一戶的備註'); };
-  $('hlX').onclick = () => { e.hu = ''; save(); closeSheet(); renderList(); toast('這筆不掛住戶'); }; }
+  $('hlX').onclick = () => { e.hu = ''; save(); closeSheet(); renderList(); toast('不掛住戶了'); }; }
 function huPick(e) {
-  openSheet(`<h3 style="margin:0">📇 掛到哪一戶</h3><div class="hint">${esc(full(e))}</div><div id="hpB"></div><div class="row"><button class="link" id="hpN" style="margin-right:auto">不要掛</button><button onclick="closeSheet()">取消</button></div>`);
-  const st = NOTES.areas().find(a => S.conf.sites.some(x => a.s.startsWith(x.name.replace(/站$/, '')) && e.text.startsWith(x.name)));
-  NOTES.picker($('hpB'), a => { e.hu = a; save(); closeSheet(); renderList(); toast('已掛到 ' + a); }, { c: (huOf(e)[0] || st || {}).c });
+  openSheet(`<h3 style="margin:0">📇 掛到哪一戶</h3><div class="hint">${esc(isCase(e) ? e.title : full(e))}</div><div id="hpB"></div><div class="row"><button class="link" id="hpN" style="margin-right:auto">不要掛</button><button onclick="closeSheet()">取消</button></div>`);
+  const st = NOTES.areas().find(a => S.conf.sites.some(x => a.s.startsWith(x.name.replace(/站$/, '')) && (isCase(e) ? e.site === x.name : e.text.startsWith(x.name))));
+  NOTES.picker($('hpB'), a => { e.hu = a; if (isCase(e) && !e.place) { const p = huPlace(a); e.place = p.place; if (p.site) { e.site = p.site; if (!p.known) S.conf.sites.push({ name: p.site, blds: [] }); } } save(); closeSheet(); renderList(); toast('已掛到 ' + a); }, { c: (huOf(e)[0] || st || {}).c });
   $('hpN').onclick = () => { e.hu = ''; save(); closeSheet(); renderList(); };
 }
 function entryHTML(e, showDate) {
@@ -901,8 +912,8 @@ function renderList() {
   $('selbar').hidden = !selMode; $('abar').hidden = selMode; $('mnav').hidden = selMode;
   renderPhone(notDone.filter(e => e.d <= t).length); bindGroups();
   document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => { const e = find(b.dataset.dl); markDial(e, e.people[+b.dataset.di]); }));
-  document.querySelectorAll('[data-hu]').forEach(b => b.onclick = () => { const e = find(b.dataset.hu); e.hu = b.dataset.hk; save(); renderList(); });
-  document.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => huLine(find(b.dataset.hl)));
+  document.querySelectorAll('[data-hu]').forEach(b => b.onclick = () => { const e = tgt(b.dataset.hu); e.hu = b.dataset.hk; save(); renderList(); });
+  document.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => huLine(tgt(b.dataset.hl)));
   document.querySelectorAll('[data-undial]').forEach(b => b.onclick = () => { const e = find(b.dataset.undial); e.calls = e.calls.slice(0, -1); if (!e.calls.length) delete e.calls; save(); renderList(); toast('已取消'); });
   document.querySelectorAll('[data-call]').forEach(b => b.onclick = () => callSheet(find(b.dataset.call)));
   document.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => smsSheet(find(b.dataset.sms)));
@@ -982,7 +993,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v36・12/30${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v37・12/30${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -1664,11 +1675,11 @@ function caseInner(c) {
         <div class="it-t" style="font-size:17px;font-weight:700;word-break:break-all">${esc(it.t)}${it.alt ? ' <span class="hint" style="font-weight:400">（二選一）</span>' : ''}</div>
         <div class="hint" ${d ? 'style="color:var(--accent);font-weight:700"' : ''}>${itemStatus(it)}</div>
         <div class="row"><span style="flex:1"></span>${it.skip ? `<button class="sm" data-lrs="${it.id}">↺ 恢復</button>` : d ? '' : `<button class="sm ${e ? '' : 'cal'}" data-lsd="${it.id}">📅 ${e ? '改日期' : '排日期'}</button>`}${e && !e.cal && !it.skip ? `<button class="sm cal" data-cal="${e.id}">上日曆</button>` : ''}<button class="sm" data-lm="${it.id}" aria-label="更多">⋯</button></div></div></div>`; };
-  const html = L ? `${c.list.map(itemHTML).join('') || '<p class="hint">清單是空的，按下面「＋ 清單加一項」。</p>'}
+  const html = caseHuHTML(c) + (L ? `${c.list.map(itemHTML).join('') || '<p class="hint">清單是空的，按下面「＋ 清單加一項」。</p>'}
       <div class="row"><button class="pri" data-cadd style="flex:2">＋ 清單加一項</button><button data-cpaste style="flex:1">📋 貼上</button></div>
       ${st.length ? `<div class="lbl" style="margin-top:4px">另外記的（不在清單上）</div>${st.map(stepHTML).join('')}` : ''}`
     : `${st.map(stepHTML).join('') || '<p class="hint">還沒有步驟。</p>'}
-      <div class="row"><button class="pri" data-cadd style="flex:2">＋ 加一步</button><button data-cpaste style="flex:1">📋 貼上</button></div>`;
+      <div class="row"><button class="pri" data-cadd style="flex:2">＋ 加一步</button><button data-cpaste style="flex:1">📋 貼上</button></div>`);
   return { html, st };
 }
 function bindCaseInner(c, box) {
@@ -1677,6 +1688,9 @@ function bindCaseInner(c, box) {
   box.querySelectorAll('[data-sd]').forEach(i => i.onchange = () => { const e = find(i.dataset.sd); if (i.value) { e.d = i.value; e.tm = ''; save(); renderList(); } });
   box.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => calSheet(find(b.dataset.cal)));
   box.querySelectorAll('[data-more]').forEach(b => b.onclick = () => moreSheet(find(b.dataset.more)));
+  box.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => huPick(c));
+  box.querySelectorAll('[data-hu]').forEach(b => b.onclick = () => { c.hu = b.dataset.hk; save(); renderList(); });
+  box.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => huLine(c));
   box.querySelectorAll('[data-li]').forEach(b => b.onclick = () => tickItem(c, itOf(b.dataset.li)));
   box.querySelectorAll('[data-lsd]').forEach(b => b.onclick = () => schedItem(c, itOf(b.dataset.lsd)));
   box.querySelectorAll('[data-lrs]').forEach(b => b.onclick = () => { itOf(b.dataset.lrs).skip = false; save(); renderList(); toast('已恢復'); });
@@ -1813,6 +1827,7 @@ function newCaseSheet(opt = {}) {
     <div class="hint" id="ncSW" hidden style="color:#b0392b;font-weight:700">這看起來像案子的名稱。上面這格是「工作地點」（例如某某社區），會加在每一筆的開頭；案子名稱請寫在最下面的「案子名稱」。</div>
     <div class="chips" id="ncB"></div>
     <div class="lbl" id="ncPL">地點</div><input id="ncP" value="">
+    <div id="ncH"></div><div id="ncK" hidden style="border:1px solid var(--line);border-radius:12px;padding:10px"></div>
     <div class="lbl">什麼東西、什麼問題（可不填）</div><input id="ncI" placeholder="例：面盆破損" value="">
     <div class="lbl">資料（可不填，不用打勾的，例如會議日、租期；一行一個）</div><textarea id="ncInfo" rows="2" placeholder="會議日 116.01.01&#10;新租期 116.01.01～118.12.31"></textarea>
     <div class="lbl">案子名稱</div><input id="ncN" placeholder="例：161號6樓之1 退租點交" value="${src ? esc(src.title.split(src.place || '\u0000').join('')) : ''}">
@@ -1822,6 +1837,16 @@ function newCaseSheet(opt = {}) {
     const L = s.map(tplLabel).filter(Boolean);
     $('ncPrev').innerHTML = asList() ? (L.length ? `📋 清單卡片，會列出 ${L.length} 項（都先不排日期，要約時間的再排）：<br>` + L.map(x => '☐ ' + esc(planTxt(x))).join('<br>') : '📋 空白清單：建好後按「＋ 清單加一項」，一項一項加。')
       : src ? `📁 自由卡片：先建第 1 步「<b>${esc(L[0] || '')}</b>」，之後一步一步接。` : '📁 自由卡片：建好後一步一步加，打勾後會問下一步。'; };
+  // 掛到哪一戶（可不選）：打了門牌會自己對；也可以從社區、門牌選
+  let ncHu = null, ncAuto = '';
+  const showHu = () => { const pl = $('ncP').value.trim(), l = ncHu != null ? (ncHu ? huKey(ncHu) : []) : pl ? NOTES.find((curSite() || '') + pl) : [];
+    $('ncH').innerHTML = `<div class="nbtn">${l.length === 1 ? `<span>📇 會掛到 <b>${esc(l[0].c)} ${esc(l[0].key)}</b></span><button class="link" data-nh="">不要掛</button>` : l.length > 1 ? `<span class="hint">📇 是哪一戶？（不選也可以）</span>${l.slice(0, 6).map(x => `<button class="sm" data-nh="${esc(x.key)}">${esc(x.c)} ${esc(x.key)}</button>`).join('')}` : ''}<button class="sm" id="ncKB">📍 從社區、門牌選</button></div>`;
+    $('ncH').querySelectorAll('[data-nh]').forEach(b => b.onclick = () => { ncHu = b.dataset.nh; showHu(); });
+    $('ncKB').onclick = () => { const k = $('ncK'); k.hidden = !k.hidden; if (k.hidden) return;
+      const st = NOTES.areas().find(a => huPlace((a.a || [])[0] || '').site === curSite());
+      NOTES.picker(k, a => { const p = huPlace(a); ncHu = a; k.hidden = true;
+        if (p.known) { ncSite = p.site; $('ncSN').hidden = true; } else if (p.site) { $('ncSN').hidden = false; $('ncSN').value = p.site; $('ncSW').hidden = true; }
+        $('ncP').value = ncAuto = p.place; showSite(); autoName(); prev(); showHu(); }, { c: (l[0] || st || {}).c }); }; };
   const asList = () => src ? isList(src) : !!tplId;
   const curSite = () => !$('ncSN').hidden ? $('ncSN').value.trim() : ncSite;
   const autoName = () => { const tp = S.tpls.find(x => x.id === tplId), cs = curSite(), pl = ((cs && cs !== siteNames()[0] ? cs + ' ' : '') + $('ncP').value.trim()).trim();
@@ -1831,7 +1856,8 @@ function newCaseSheet(opt = {}) {
     if (!cur.trim() || cur === infoFill) { infoFill = tp && tp.info ? tp.info : ''; $('ncInfo').value = infoFill; }
     autoName(); prev(); });
   if ($('ncTd')) $('ncTd').onclick = () => { closeSheet(); openTpl(tplId && tplId !== '__list' ? tplId : null); };
-  $('ncP').oninput = () => { autoName(); prev(); };
+  const plc = () => { if (ncHu != null && $('ncP').value.trim() !== ncAuto) ncHu = null; autoName(); prev(); showHu(); }; // 自己改了地點，就重新對
+  $('ncP').oninput = plc;
   // 地方：已有的站／社區，或「＋ 其他地方」打新的名字（建立時會存起來，下次直接點）
   let ncSite = src && src.site && siteNames().includes(src.site) ? src.site : siteNames()[0]; // 從主要工作地點開始，不沿用上次點的（避免一直沿用錯的地點）
   const showSite = () => {
@@ -1839,15 +1865,15 @@ function newCaseSheet(opt = {}) {
     $('ncSO').classList.toggle('on', !$('ncSN').hidden);
     const blds = $('ncSN').hidden ? (siteOf(ncSite).blds || []) : [];
     $('ncB').innerHTML = blds.map(b => `<button class="chip" data-nb="${esc(b)}">${esc(b)}</button>`).join('');
-    $('ncB').querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { const v = $('ncP').value.trim(); $('ncP').value = b.dataset.nb + v.replace(new RegExp('^(' + blds.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')'), ''); $('ncP').focus(); autoName(); prev(); });
+    $('ncB').querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { const v = $('ncP').value.trim(); $('ncP').value = b.dataset.nb + v.replace(new RegExp('^(' + blds.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')'), ''); $('ncP').focus(); plc(); });
     $('ncPL').textContent = blds.length ? '哪一棟、幾樓（點上面的棟號，再打樓層）' : '地址或戶號（可不填）';
     $('ncP').placeholder = blds.length ? `例：${blds[0]}6樓之1` : '例：A棟5樓、中正路100號';
   };
-  $('ncS').querySelectorAll('[data-ns]').forEach(b => b.onclick = () => { ncSite = b.dataset.ns; $('ncSN').hidden = true; showSite(); autoName(); });
+  $('ncS').querySelectorAll('[data-ns]').forEach(b => b.onclick = () => { ncSite = b.dataset.ns; $('ncSN').hidden = true; showSite(); plc(); });
   $('ncSO').onclick = () => { $('ncSN').hidden = false; showSite(); autoName(); $('ncSN').focus(); };
   const looksCase = v => /點交|續租|退租|起租|修繕|維修|移轉|案子|_|＿/.test(v) || siteNames().length && v.length > 14;
   $('ncSN').oninput = () => { $('ncSW').hidden = !looksCase($('ncSN').value.trim()); autoName(); };
-  showSite();
+  showSite(); showHu();
   $('ncN').oninput = () => { $('ncN').dataset.typed = 1; };
   prev();
   $('ncOk').onclick = () => {
@@ -1860,12 +1886,12 @@ function newCaseSheet(opt = {}) {
     if (other && !siteNames().includes(site)) S.conf.sites.push({ name: site, blds: [] });
     S.conf.lastSite = site;
     if (asList()) { // 清單卡片：範本的每一項都列出來，先不排日期
-      const c = { id: uid(), title: name, site, place: pl, item: it, info: $('ncInfo').value.trim() || undefined, created: today(), tpl: tplId && tplId !== '__list' ? (S.tpls.find(x => x.id === tplId) || {}).name : undefined,
+      const c = { id: uid(), title: name, site, place: pl, hu: ncHu == null ? undefined : ncHu, item: it, info: $('ncInfo').value.trim() || undefined, created: today(), tpl: tplId && tplId !== '__list' ? (S.tpls.find(x => x.id === tplId) || {}).name : undefined,
         list: src ? src.list.map(i => ({ id: uid(), t: i.t, alt: i.alt, cal: i.cal })) : tplId === '__list' ? [] : tplItems(S.tpls.find(x => x.id === tplId)).map(i => ({ id: uid(), t: i.t, alt: i.alt ? 'g' + i.alt : undefined, cal: i.cal || undefined })) };
       S.cases.unshift(c); expCase = c.id; save(); closeSheet(); renderList(); openCase(c.id); return toast('清單卡片建好了');
     }
     const L = stepsFrom().map(tplLabel).filter(Boolean);
-    const c = { id: uid(), title: name, site, place: pl, item: it || undefined, info: $('ncInfo').value.trim() || undefined, created: today(), plan: L.slice(1) }; S.cases.unshift(c);
+    const c = { id: uid(), title: name, site, place: pl, hu: ncHu == null ? undefined : ncHu, item: it || undefined, info: $('ncInfo').value.trim() || undefined, created: today(), plan: L.slice(1) }; S.cases.unshift(c);
     // 只建第一步；範本其他的步驟變成「建議的下一步」，做完一步時再排
     if (L.length) { const b = { site, place: pl, who: '', items: it, mates: '' };
       S.entries.unshift({ id: uid(), cid: c.id, ord: 1, d: today(), tm: '', text: stepText(b, L[0]), ok: false, cal: false, mail: false, people: [], f: { place: pl, who: '', items: it, acts: L[0], mates: '' } }); }
