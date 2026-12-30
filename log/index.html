@@ -103,6 +103,7 @@ details.tools summary{margin:4px 0;color:var(--ink);font-size:15px}
 .intro .ex{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-weight:700}
 .caseV{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;flex-direction:column}
 .caseV[hidden]{display:none}
+.hsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.hsec h3{margin:0;font-size:18px}.hrow{display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;font-weight:400;font-size:16px;white-space:normal;word-break:break-word}.hrow b{white-space:nowrap}.hrow.done{color:var(--muted)}.htel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:17px}.htel a{font-size:17px;padding:8px 12px}
 .caseV .top{background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center}
 .caseV .body > *{flex-shrink:0}
 .caseV .body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-width:720px;width:100%;margin:0 auto}
@@ -219,6 +220,20 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 @media (min-width:800px){.sheet .box.wide{max-width:980px}.wide .tpled{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}.wide .tplr{position:sticky;top:0}.wide #tB{min-height:220px}}
 .frow{display:flex;align-items:baseline;gap:8px;margin-top:6px}.frow .mlb{flex:none;width:34px;font-size:13px;font-weight:700;color:var(--muted)}.frow .chips{flex:1}
 #phTop:empty,#menu:empty{display:none}
+.phbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vt{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vt button{border:0;border-radius:0;padding:6px 10px;font-size:14px;background:var(--card)}
+.vt button.on{background:var(--accent);color:#fff;font-weight:700}
+.pgroups{display:flex;flex-direction:column;gap:8px}
+.pg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pg.on{border-color:var(--accent)}
+.pgh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:0;padding:12px;text-align:left;min-height:54px}
+.pgn{flex:1;font-size:17px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgc{font-size:14px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.pga{font-size:12px;color:var(--muted);white-space:nowrap}
+.pga.late{color:#c0392b;font-weight:700}
+.pgh b{color:var(--muted)}
+.pgb{border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;display:flex;flex-direction:column}
 @media (max-width:700px){
   .abar{display:none!important}
   .mnav{position:fixed;left:0;right:0;bottom:0;z-index:12;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -234,10 +249,6 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
   .wrap>[data-t]{display:none}
   body[data-tab="todo"] .wrap>[data-t~="todo"],body[data-tab="cases"] .wrap>[data-t~="cases"],body[data-tab="log"] .wrap>[data-t~="log"],body[data-tab="menu"] .wrap>[data-t~="menu"]{display:block}
   body[data-tab="cases"] #cases[hidden]{display:block}
-  .phbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-  .vt{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .vt button{border:0;border-radius:0;padding:6px 10px;font-size:14px;background:var(--card)}
-  .vt button.on{background:var(--accent);color:#fff;font-weight:700}
   .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .mtile{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:64px}
   .mtile i{font-style:normal;font-size:26px;width:32px;text-align:center}
@@ -274,16 +285,6 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
   .mlb{flex:none;width:34px;font-size:13px;font-weight:700;color:var(--muted)}
   .mrow .mchips{padding:0;flex:1;min-width:0}
   .stale{background:var(--warn-soft);border:1px solid #e6c07a;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;margin:8px 0}
-  .pgroups{display:flex;flex-direction:column;gap:8px}
-  .pg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .pg.on{border-color:var(--accent)}
-  .pgh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:0;padding:12px;text-align:left;min-height:54px}
-  .pgn{flex:1;font-size:17px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pgc{font-size:14px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:2px 8px;white-space:nowrap}
-  .pga{font-size:12px;color:var(--muted);white-space:nowrap}
-  .pga.late{color:#c0392b;font-weight:700}
-  .pgh b{color:var(--muted)}
-  .pgb{border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;display:flex;flex-direction:column}
   .pgb .erow+.erow,.pgb .erx+.erow{border-top:1px solid var(--line)}
   .skt{font-size:12px;background:var(--line);color:var(--ink);border-radius:6px;padding:1px 6px;margin-right:6px}
   .erow .ei b{color:var(--muted);margin-left:4px;font-size:16px}
@@ -305,7 +306,7 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v34・12/23</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v40・12/30</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar" data-t="todo"></div>
   <div id="dash" data-t="todo"></div>
@@ -329,6 +330,7 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 <div class="abar" id="abar"><button id="bPaste">📋 貼上</button><button class="pri" id="bNew">＋ 記一筆</button><button id="bCase2">📁 開案子</button></div>
 <div class="tour" id="tour" hidden><div class="hole" id="tourHole"></div><div class="tip" id="tourTip"></div></div>
 <div class="selbar" id="selbar" hidden><span id="selN" style="flex:1">已選 0 筆</span><button id="selCancel">取消</button><button class="del" id="selDel" disabled>🗑 刪除</button></div>
+<div class="caseV" id="houseV" hidden></div>
 <div class="caseV" id="caseV" hidden></div>
 <div class="caseV tplV" id="tplV" hidden></div>
 <div class="comp" id="builder" hidden></div>
@@ -337,13 +339,13 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 <div class="toast" id="toast"></div>
 <script>
 /* 住戶備註：送信登記、工作日誌共用。一戶一則，跟著門牌走；存在這台，有設定雲端就跟另一台同步。
-   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）。 */
+   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）、g:編號（一個人：姓名、電話；to＝併到哪個人）、m:門牌（這一戶找哪個人；一戶一筆，兩台各加各的不會互相蓋掉，單獨的車位也可以）、q:甲~乙（他說這兩個不是同一人）。 */
 const NOTES = (() => {
   const BETA = /-beta/.test(location.pathname), KEY = 'rental-notes' + (BETA ? '-beta' : ''), SPACE = 'notes' + (BETA ? '-beta' : '');
   const ROLES = [['owner', '登記人'], ['agent', '包租代管'], ['user', '實際使用人']];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let N, idx = null, creds = () => null, changed = () => {}, busy = false, again = false, timer = 0, err = '';
-  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); idx = null; };
+  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); if (N.gr !== N.rev) { N.rev = 0; N.gr = 0; } idx = null; }; // gr＝這一版拿到哪裡。舊版不認得 g:、m:，中間用過舊版就從頭再拿一次
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(N)); idx = null; return true; } catch (e) { err = '這台存不下了'; return false; } };
   load();
   addEventListener('storage', e => { if (e.key === KEY) { load(); changed(); } }); // 同一台開著兩個工具
@@ -362,7 +364,8 @@ const NOTES = (() => {
     live('d:').forEach(k => { const d = N.r[k].d; const add = (l, f) => (l || []).forEach(a => { if (!info[a] || !f) info[a] = { key: a, c: k.slice(2), s: d.s, ...f }; }); add(d.x, { gone: 1 }); add(d.r, { auto: 1 }); add(d.a); });
     [...live('n:'), ...live('l:')].forEach(k => { const n = N.r[k].d, a = n.a; if (!info[a]) info[a] = { key: a, c: n.c || '', s: '' }; });
     Object.values(info).forEach(x => { const t = tailOf(x.key); if (t) (by[t] = by[t] || []).push(x); });
-    return idx = { by, info };
+    const grp = {}, of = {}; live('m:').sort().forEach(k => { const g = personOf(N.r[k].d.g), a = k.slice(2); if (g) (of[a] = grp[g.id] = grp[g.id] || { ...g, a: [] }).a.push(a); });
+    return idx = { by, info, of };
   }
   // 從一行字找是哪一戶：0 戶＝沒寫門牌或清冊沒有；1 戶＝就是它；好幾戶＝給他選
   function find(text) {
@@ -384,32 +387,103 @@ const NOTES = (() => {
   // 給畫面看的一戶：備註表那一列，加上手機後來加的每一句。lk＝這次看到了哪幾句
   function join(a, lines) { const n = rec('n:' + a); if (!n && !lines.length) return null;
     const L = lines.map(k => N.r[k].d).sort((p, q) => p.at - q.at);
-    return { ...(n || blank(a)), note: [(n || {}).note, ...L.map(x => x.t)].filter(Boolean).join('\n'), ten: (n && n.ten) || (L.map(x => x.ten).filter(Boolean).pop() || ''), lk: lines }; }
+    return { ...(n || blank(a)), ...Object.fromEntries(ROLES.map(([r]) => [r, roleNow((n || {})[r])])), note: [(n || {}).note, ...L.map(x => x.t)].filter(Boolean).join('\n'), ten: (n && n.ten) || (L.map(x => x.ten).filter(Boolean).pop() || ''), lk: lines }; }
   const linesOf = a => live('l:' + a + '|');
   const get = a => join(keyOf(a), linesOf(keyOf(a)));
   function write(k, d, x) { load(); N.r[k] = { d: d || (N.r[k] || {}).d, mt: Math.max(Date.now(), ((N.r[k] || {}).mt || 0) + 1), sy: (N.r[k] || {}).sy, ...(x ? { x: 1 } : {}) }; save(); soon(); }
   const blank = a => ({ a: keyOf(a), c: (index().info[keyOf(a)] || {}).c || '', owner: {}, agent: {}, user: {}, note: '', ten: '' });
   // 改備註的字時，把當時看到的那幾句（seen）收進來；之後才傳到的不在裡面，會照樣留著
   const drop = seen => { (seen || []).forEach(k => { if (N.r[k]) N.r[k] = { ...N.r[k], x: 1, mt: Math.max(Date.now(), N.r[k].mt + 1) }; }); };
-  function put(a, patch, seen) { load(); const k = 'n:' + keyOf(a); if (patch.note != null) { drop(seen); save(); } write(k, Object.assign(blank(a), rec(k) || {}, patch)); }
+  function put(a, patch, seen) { load(); patch = { ...patch }; ROLES.forEach(([r]) => { const x = patch[r]; if (!x) return; const p = x.id && personOf(x.id); patch[r] = p && p.n === (x.n || '') && p.p === (x.p || '') ? { n: p.n, p: p.p, id: p.id, v: sig(p) } : { n: x.n || '', p: x.p || '' }; }); const k = 'n:' + keyOf(a); if (patch.note != null) { drop(seen); save(); } write(k, Object.assign(blank(a), rec(k) || {}, patch)); }
   function addLine(a, line, ten) { line = String(line || '').trim(); if (!line) return; const k = keyOf(a), d = new Date();
     write(`l:${k}|${d.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { a: k, c: (index().info[k] || {}).c || '', t: `${d.getMonth() + 1}/${d.getDate()} ${line}`, at: d.getTime(), ten: ten || '' }); }
   const del = (a, seen) => { load(); drop(seen); save(); write('n:' + keyOf(a), blank(a), true); };
   const list = () => { const m = {}; live('n:').forEach(k => { m[k.slice(2)] = []; }); live('l:').forEach(k => { const a = N.r[k].d.a; (m[a] = m[a] || []).push(k); }); return Object.keys(m).map(a => join(a, m[a])).sort((p, q) => (p.c + p.a).localeCompare(q.c + q.a, 'zh-Hant', { numeric: true })); };
   const areas = () => live('d:').map(k => ({ c: k.slice(2), s: N.r[k].d.s, a: [...new Set([...N.r[k].d.a, ...(N.r[k].d.r || []), ...(N.r[k].d.x || [])])], n: N.r[k].d.a.length }));
+  /* ---- 同一個聯絡人：自己設定哪幾戶是找同一個人 ---- */
+  // 比對用的電話：拿掉 -、空格、括號，+886 換成 0；一格有好幾支就分開
+  const tels = s => [...new Set((String(s || '').normalize('NFKC').replace(/(^|\D)\+?886[-\s]*(?:\(0\)|0)?/g, '$10').replace(/[()]/g, '').replace(/[ \t]*[-‐-―−.][ \t]*/g, '-').match(/0\d{1,3}[-\s]?\d{3,4}[-\s]?\d{3,4}(?!\d)/g) || []).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9))];
+  // 人只存一份（g:編號）。備註表的登記人／包租代管／實際使用人記著 id 指到他；格子裡同時留一份當時的字（v＝連結那時的樣子），
+  // 所以舊版也看得到電話；舊版改了格子的字，跟 v 對不上，就當成另一個人留著給他選，不會自己併掉
+  const nmOf = s => String(s || '').normalize('NFKC').replace(/\s+/g, '').toUpperCase(), sig = x => (x.n || '') + '|' + (x.p || '');
+  const cid = (n, p) => { const s = nmOf(n) + '|' + (tels(p).sort().join() || nmOf(p)); let a = 2166136261, b = 5381; for (const c of s) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 16777619); b = (Math.imul(b, 33) + x) | 0; } return 'h' + (a >>> 0).toString(36) + (b >>> 0).toString(36); }; // 兩台各自算，同一個人編號會一樣
+  const follow = id => { let k = 0; while (id && k++ < 20) { const g = rec('g:' + id); if (!g) return null; if (!g.to) return id; id = g.to; } return null; }; // 併到別人的，跟著找到最後那個
+  const personOf = id => { const f = follow(id), g = f && rec('g:' + f); return g ? { id: f, n: g.n || '', p: g.p || '' } : null; };
+  const linked = x => x && x.id && x.v === sig(x) ? personOf(x.id) : null;
+  const roleNow = x => { x = x || {}; const p = linked(x); return p ? { n: p.n, p: p.p, id: p.id, v: sig(p) } : x.n || x.p ? { n: x.n || '', p: x.p || '' } : {}; };
+  const byContent = () => { const m = {}; live('g:').sort().forEach(k => { const g = N.r[k].d, c = cid(g.n, g.p); if (!g.to && !m[c]) m[c] = k.slice(2); }); return m; };
+  const current = (n, p) => personOf(cid(n, p)); // 以前帶進來、後來改過電話的，用現在的
+  const groupOf = a => index().of[keyOf(a)] || null;
+  // 所有的人：已經存成一份的，加上備註表裡還沒存的（virtual，內容一樣的算同一個，還沒寫進任何東西）
+  function persons() {
+    const C = byContent(), m = {}, mk = (id, n, p, real) => m[id] = m[id] || { id, n, p, real, main: [], uses: [], u: [] };
+    live('g:').forEach(k => { const g = N.r[k].d; if (!g.to) { const x = mk(k.slice(2), g.n || '', g.p || '', true); x.u = g.u || []; } });
+    live('m:').sort().forEach(k => { const f = follow(N.r[k].d.g); if (f && m[f]) m[f].main.push(k.slice(2)); });
+    live('n:').sort().forEach(k => ROLES.forEach(([r, nm]) => { const x = roleNow(N.r[k].d[r]); if (!x.n && !x.p) return; const c = cid(x.n, x.p), id = x.id || C[c] || (rec('g:' + c) ? c + 'x' : c); mk(id, x.n, x.p, false).uses.push({ a: k.slice(2), r, nm }); }));
+    return Object.values(m).map(x => ({ ...x, a: uniq([...x.main, ...x.uses.map(y => y.a)]) })).sort((x, y) => (x.n || '～').localeCompare(y.n || '～', 'zh-Hant') || x.id.localeCompare(y.id));
+  }
+  // 可能是同一個人：電話相同名字不同、名字相同電話不同。只列出來，不會自己併
+  const pairKey = (a, b) => 'q:' + [a, b].sort().join('~');
+  function doubts() { const P = persons(), out = [], seen = new Set(), by = {}; const add = (x, y, why) => { const k = pairKey(x.id, y.id); if (x.id === y.id || seen.has(k) || rec(k)) return; seen.add(k); out.push({ a: x, b: y, why }); };
+    P.forEach(x => { x.t = tels(x.p); x.t.forEach(t => (by['t' + t] = by['t' + t] || []).push(x)); if (nmOf(x.n).length > 1) (by['n' + nmOf(x.n)] = by['n' + nmOf(x.n)] || []).push(x); });
+    Object.keys(by).sort().reverse().forEach(k => by[k].slice(1).forEach(y => add(by[k][0], y, nmOf(by[k][0].n) === nmOf(y.n) ? (k[0] === 't' ? '姓名相同，電話有一支一樣' : '姓名相同，電話不同') : '電話相同，姓名不同'))); return out; }
+  const notSame = (a, b) => write(pairKey(a, b), { at: Date.now() });
+  // 把還沒存的人存成一份，備註表裡內容一樣的格子都指過去（只在電腦做）
+  function real(per) { if (rec('g:' + per.id)) return per.id; const at = Date.now(); setD('g:' + per.id, { n: per.n, p: per.p }, at); link(at); return per.id; }
+  function link(at) { const C = byContent(); let ch = false;
+    live('n:').forEach(k => { const d = N.r[k].d, nw = { ...d }; ROLES.forEach(([r]) => { const x = roleNow(d[r]); if (!x.n && !x.p) return; const id = x.id || C[cid(x.n, x.p)]; nw[r] = id ? { ...(({ n, p }) => ({ n, p }))(personOf(id)), id, v: sig(personOf(id)) } : { n: x.n, p: x.p }; });
+      if (ROLES.some(([r]) => JSON.stringify(nw[r]) !== JSON.stringify(d[r]) && ((d[r] || {}).n || (d[r] || {}).p))) { setD(k, nw, at); ch = true; } });
+    return ch; }
+  let pc = false; // 只有電腦會改備註表那幾列
+  const settle = () => { load(); if (pc && link(Date.now())) { save(); return true; } return false; }; // 人改了電話，備註表格子裡那一份跟著更新
+  function editPerson(per, c) { load(); const id = pc ? real(per) : per.id; setD('g:' + id, { ...(rec('g:' + id) || {}), n: c.n || '', p: c.p || '' }, Date.now()); if (pc) link(Date.now()); const ok = save(); soon(); return ok && id; }
+  function merge(keep, gone, c) { load(); const a = real(keep), b = real(gone); if (a === b) return; const at = Date.now(), u = uniq([...((rec('g:' + a) || {}).u || []), ...((rec('g:' + b) || {}).u || [])]);
+    setD('g:' + a, { ...rec('g:' + a), n: c.n || '', p: c.p || '', ...(u.length ? { u } : {}) }, at); setD('g:' + b, { ...rec('g:' + b), to: a }, at); link(at); save(); soon(); }
+  // 備註表改一格。這個人有好幾戶時由畫面先問：all＝每一戶都改；不然只有這一戶換人
+  const roleUse = (a, r) => { const x = persons().find(y => y.uses.some(z => z.a === keyOf(a) && z.r === r)); return x || null; };
+  function putRole(a, r, c, all) { const per = roleUse(a, r); if (all && per && (c.n || c.p)) return editPerson(per, c); put(a, { [r]: c.n || c.p ? { n: c.n || '', p: c.p || '' } : {} }); }
+  // seen＝打開時看到的那幾戶：只動這次加的、拿掉的，另一台同時加的會留著
+  function setGroup(id, c, keys, seen) { load(); const at = Date.now(), n = c.n || '', p = c.p || ''; keys = uniq(keys.map(keyOf));
+    if (!id) { const h = cid(n, p); id = byContent()[h] || (N.r['g:' + h] ? Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : h); }
+    setD('g:' + id, { ...(rec('g:' + id) || {}), n, p, ...(c.u ? { u: c.u } : {}) }, at);
+    keys.forEach(a => { const o = rec('m:' + a); if (!o || follow(o.g) !== id) setD('m:' + a, { g: id }, at); });
+    (seen || []).forEach(a => { const o = rec('m:' + a); if (!keys.includes(a) && o && follow(o.g) === id) off('m:' + a, at); });
+    if (pc) link(at); const ok = save(); soon(); return ok && id; }
+  const off = (k, at) => { N.r[k] = { ...N.r[k], x: 1, mt: Math.max(at, N.r[k].mt + 1) }; };
+  function ungroup(id) { load(); const at = Date.now(); live('m:').filter(k => follow(N.r[k].d.g) === id).forEach(k => off(k, at)); save(); soon(); } // 人還在，只是不管這幾戶
+  function delPerson(id) { load(); if (persons().some(x => x.id === id && x.uses.length)) return false; const at = Date.now(); live('m:').filter(k => follow(N.r[k].d.g) === id).forEach(k => off(k, at)); if (rec('g:' + id)) off('g:' + id, at); save(); soon(); return true; }
+  // 工作日誌的住戶通訊錄（門牌＋名字＋電話）。l＝[{ n, p, keys:[門牌對到的戶], u }]；已經有聯絡人的戶不換，留在 u 給他看
+  const bookLeft = l => { const C = byContent(); return l.filter(x => !N.r['g:' + cid(x.n, x.p)] && !C[cid(x.n, x.p)]); };
+  function takeContacts(l) { load(); const at = Date.now(); let hung = 0; bookLeft(l).forEach(x => { const id = cid(x.n, x.p), one = x.keys.length === 1 && !(rec('m:' + x.keys[0]) && personOf(rec('m:' + x.keys[0]).g)); setD('g:' + id, { n: x.n, p: x.p }, at); if (one) { setD('m:' + x.keys[0], { g: id }, at); hung++; } else setD('g:' + id, { n: x.n, p: x.p, u: [x.u] }, at); });
+    // 同一個人在通訊錄有好幾戶
+    l.forEach(x => { const id = byContent()[cid(x.n, x.p)]; if (!id) return; const k = x.keys.length === 1 && x.keys[0], o = k && rec('m:' + k); if (k && !o) { setD('m:' + k, { g: id }, at); hung++; } else if (!(k && follow(o.g) === id)) { const g = rec('g:' + id); if (!(g.u || []).includes(x.u)) setD('g:' + id, { ...g, u: [...(g.u || []), x.u] }, at); } });
+    if (pc) link(at); save(); soon(); return hung; }
+  /* ---- 找戶：送信登記、住戶資料用同一套。ros＝這個月名單 { 門牌: 那一戶 }，加上清冊的門牌 ---- */
+  function finder(ros) {
+    const role = a => { const n = get(a) || {}; return ROLES.map(([r]) => n[r] || {}).filter(x => x.n || x.p); }, own = a => (ros[a] || {}).phones || [];
+    const keys = uniq([...Object.keys(ros), ...areas().flatMap(x => x.a), ...live('m:').map(k => k.slice(2))]), memo = {};
+    const D = a => memo[a] = memo[a] || (() => { const o = ros[a] || {}, g = groupOf(a), R = role(a), t = new Set([...own(a), ...R.map(x => x.p), g ? g.p : ''].flatMap(tels)), ns = [o.tenant, ...R.map(x => x.n), g ? g.n : ''].filter(Boolean).map(nmOf); return { t, ns, nums: a.match(/\d+/g) || [], hay: nmOf(a + (o.base || '') + (index().info[a] || { c: '' }).c).replace(/台/g, '臺') + ' ' + ns.join(' ').replace(/台/g, '臺') }; })();
+    // 數字：門牌要整個一樣（打 6 不會跑出 16），或是電話裡有（3 碼以上；有沒有打 - 都可以）；其他字：姓名、社區、門牌有包含
+    const words = q => { const s = String(q || '').normalize('NFKC').toUpperCase().replace(/台/g, '臺'), whole = tels(s); return whole.length && !s.replace(/[-\d\s()+.#]/g, '') ? whole : s.split(/[\s,，、]+/).map(w => /^[\d-]+$/.test(w) && w.replace(/-/g, '').length >= 5 ? w.replace(/-/g, '') : w).filter(Boolean); };
+    const hit = (a, w) => { const x = D(a); return w.every(v => /^\d+$/.test(v) ? x.nums.includes(v) || (v.length > 2 && [...x.t].some(t => t.includes(v))) : /^\d+(-\d+)+$/.test(v) ? v.split('-').every(y => x.nums.includes(y)) : x.hay.includes(v)); };
+    // 可能是同一個人：電話相同的在前，再來是姓名相同的
+    const like = (on, p) => { const T = new Set([...[...on].flatMap(a => [...D(a).t]), ...tels(p)]), M = new Set([...on].flatMap(a => D(a).ns).filter(x => x.length > 1)); const l = keys.filter(a => !on.has(a)).map(a => [a, [...D(a).t].some(t => T.has(t)) ? '電話相同' : D(a).ns.some(x => M.has(x)) ? '姓名相同' : '']).filter(x => x[1]); return [...l.filter(x => x[1] === '電話相同'), ...l.filter(x => x[1] !== '電話相同')]; };
+    const people = on => { const out = [], add = (n, p) => { const x = { n: n || '', p: p || '' }; if ((x.n || x.p) && !out.some(y => y.n === x.n && y.p === x.p)) out.push(x); }; on.forEach(a => { const g = groupOf(a); if (g) add(g.n, g.p); }); on.forEach(a => { role(a).forEach(x => add(x.n, x.p)); if (ros[a]) add(ros[a].tenant, own(a)[0]); }); return out; };
+    return { keys, words, hit, like, people };
+  }
   const isEmpty = n => !n || (!n.note && ROLES.every(([r]) => !(n[r] || {}).n && !(n[r] || {}).p));
   // 電話：一格可以有好幾支；備註的字裡面寫到的電話也抓出來，可以直接撥
   const phonesIn = s => [...new Set((String(s || '').normalize('NFKC').match(/0\d{1,3}[-\s]?\d{3,4}[-\s]?\d{3,4}(?:#\d+)?/g) || []).map(x => x.trim()).filter(x => x.replace(/#.*/, '').replace(/\D/g, '').length >= 9))];
   function contacts(a) {
-    const n = get(a), out = []; if (!n) return out;
+    const n = get(a), out = [], g = groupOf(a); if (g) { const l = phonesIn(g.p); (l.length ? l : tels(g.p)).forEach(p => out.push({ n: g.n, p, src: '聯絡人' })); } if (!n) return out;
     ROLES.forEach(([r, nm]) => { const x = n[r] || {}; phonesIn(x.p).forEach(p => out.push({ n: x.n || '', p, src: nm })); });
     String(n.note || '').split('\n').forEach(l => phonesIn(l).forEach(p => out.push({ n: '', p, src: '備註：' + l.replace(p, '').trim().slice(0, 16) })));
     return out;
   }
-  function html(a) { // 卡片上看的那一塊
-    const n = get(a); if (isEmpty(n)) return '';
+  function html(a, noMain) { // 卡片上看的那一塊
+    const n = get(a) || blank(a), g = noMain ? null : groupOf(a); if (isEmpty(n) && !g) return '';
     const tel = p => phonesIn(p).join('、') || p || '';
-    return `<div class="nbox">📇 ${ROLES.filter(([r]) => (n[r] || {}).n || (n[r] || {}).p).map(([r, nm]) => `<span><small>${nm}</small> <b>${E(n[r].n || '')}</b> ${E(tel(n[r].p))}</span>`).join('　')}${n.note ? `<div>${E(n.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
+    return `<div class="nbox">📇 ${g ? `<span><small>聯絡人</small> <b>${E(g.n)}</b> ${E(g.p)}</span>　` : ''}${ROLES.filter(([r]) => (n[r] || {}).n || (n[r] || {}).p).map(([r, nm]) => `<span><small>${nm}</small> <b>${E(n[r].n || '')}</b> ${E(tel(n[r].p))}</span>`).join('　')}${n.note ? `<div>${E(n.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
   }
 
   /* ---- 代管清冊：只拿站點、社區、門牌三欄 ---- */
@@ -441,7 +515,7 @@ const NOTES = (() => {
   /* ---- 選一戶：社區 → 門牌 ---- */
   function picker(box, onPick, opt = {}) {
     const A = areas(); let c = opt.c || (A[0] || {}).c || '';
-    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的送信登記按「🏠 放入代管清冊」，放一次就好。</div>'; return; }
+    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的「🗂 住戶資料」放入代管清冊，放一次就好。</div>'; return; }
     box.innerHTML = `<div class="hint">哪個社區</div><select class="npC" style="width:100%;font-size:17px;padding:10px">${A.map(x => `<option ${x.c === c ? 'selected' : ''} value="${E(x.c)}">${E(x.c)}（${E(x.s)}）</option>`).join('')}</select><input class="npQ" placeholder="門牌，例：153 29" style="width:100%;margin:8px 0;font-size:17px"><div class="npL" style="display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto"></div>`;
     const sel = box.querySelector('.npC'), q = box.querySelector('.npQ'), L = box.querySelector('.npL');
     const draw = () => { const w = norm(q.value.replace(/[\s之-]+/g, ' ')).length ? q.value.normalize('NFKC').split(/[\s之-]+/).filter(Boolean).map(norm) : [], all = (A.find(x => x.c === sel.value) || { a: [] }).a.filter(a => { const nums = a.match(/\d+/g) || []; return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : a.includes(t)); });
@@ -457,27 +531,27 @@ const NOTES = (() => {
       if (!j.ok) throw new Error(j.err || '雲端回傳錯誤'); if (!(j.v >= 2) || j.space !== SPACE) throw new Error('雲端程式還是舊版，請先更新'); return j; } finally { clearTimeout(t); }
   }
   const dirty = () => Object.keys(N.r).filter(k => N.r[k].mt !== N.r[k].sy);
-  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlb]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
-  function soon() { clearTimeout(timer); timer = setTimeout(sync, 1500); }
-  const rowV = (k, d) => k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
+  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlbgmq]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
+  function soon() { const c = creds(); if (!c || !c.url) return; clearTimeout(timer); timer = setTimeout(sync, 1500); }
+  const rowV = (k, d) => k[0] === 'g' ? ['聯絡人：' + (d.n || ''), '', '', '', d.p || '', d.to ? '已併到' + ((rec('g:' + d.to) || {}).n || '另一位') : '聯絡人'] : k[0] === 'q' ? ['（標記過不是同一人）', '', '', '', '', ''] : k[0] === 'm' ? [k.slice(2), '', '', (personOf(d.g) || {}).n || '', '這一戶的聯絡人', ''] : k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
   async function sync() {
     const c = creds(); if (!c || !c.url) return false; if (busy) { again = true; return false; }
     busy = true; let ch = false, ok = false;
     try {
-      load(); if (N.url !== c.url) { N.url = c.url; N.rev = 0; Object.values(N.r).forEach(x => { delete x.sy; }); save(); }
-      const p = await call(c, 'pull', { since: N.rev }); load(); ch = take(p.records || []); N.rev = p.rev; save();
+      load(); if (N.url !== c.url) { N.url = c.url; N.rev = N.gr = 0; Object.values(N.r).forEach(x => { delete x.sy; }); save(); }
+      const p = await call(c, 'pull', { since: N.rev }); load(); ch = take(p.records || []); N.rev = N.gr = p.rev; save();
       const ks = dirty();
       for (let i = 0; i < ks.length; i += 100) {
         const part = ks.slice(i, i + 100), sent = part.map(k => N.r[k].mt);
         const r = await call(c, 'push', { records: part.map(k => N.r[k].x ? { k, updatedAt: N.r[k].mt, deleted: true } : { k, updatedAt: N.r[k].mt, data: N.r[k].d, view: { row: rowV(k, N.r[k].d) } }) });
         load(); part.forEach((k, j) => { if (N.r[k] && N.r[k].mt === sent[j]) N.r[k].sy = sent[j]; }); if (take(r.newer || [])) ch = true; save();
       }
-      err = ''; ok = true;
+      err = ''; ok = true; if (settle()) { ch = true; again = true; }
     } catch (e) { err = e.name === 'AbortError' ? '雲端太久沒回應' : e.message; }
     busy = false; if (ch) changed(); if (again) { again = false; soon(); } return ok;
   }
   const clear = () => { try { localStorage.removeItem(KEY); } catch (e) {} load(); };
-  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, html, readBook, takeBook, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; } };
+  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, tels, groupOf, setGroup, ungroup, persons, doubts, notSame, editPerson, merge, roleUse, putRole, delPerson, bookLeft, takeContacts, current, finder, html, readBook, takeBook, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; pc = !!o.pc; } };
 })();
 </script>
 <script>
@@ -694,11 +768,11 @@ function caseHuHTML(c) { const l = caseHu(c), one = l.length === 1; return `<div
 function huHTML(e) {
   const l = huOf(e); if (!l.length) return '';
   if (l.length > 1) return `<div class="nbtn"><span class="hint">📇 是哪一戶？（不選也可以）</span>${l.slice(0, 6).map(x => `<button class="sm" data-hu="${e.id}" data-hk="${esc(x.key)}">${esc(x.c)} ${esc(x.key)}</button>`).join('')}<button class="link" data-hu="${e.id}" data-hk="">都不是</button></div>`;
-  return NOTES.html(l[0].key) + `<div class="nbtn"><button class="link" data-hl="${e.id}">📇 ${NOTES.isEmpty(NOTES.get(l[0].key)) ? '幫這一戶寫備註' : '備註加一句話'}</button></div>`;
+  return NOTES.html(l[0].key) + `<div class="nbtn"><button class="link" data-hl="${e.id}">📇 ${NOTES.isEmpty(NOTES.get(l[0].key)) ? '幫這一戶寫備註' : '備註加一句話'}</button><button class="link" data-hx="${esc(l[0].key)}">📍 看這一戶全部</button></div>`;
 }
 function huLine(e) { const x = huOf(e)[0]; if (!x) return;
-  openSheet(`<h3 style="margin:0">📇 備註加一句話</h3><div class="hint">${esc(x.c)} ${esc(x.key)}</div>${NOTES.html(x.key)}<textarea id="hlT" rows="2" class="big" placeholder="例：改找陳太太 0912-345-678"></textarea><div class="hint">會加在這一戶備註的最後，這一戶的每一筆都看得到。要改欄位請到電腦的送信登記「📇 住戶備註」。</div>
-    <div class="row"><button class="link" id="hlX" style="margin-right:auto">不是這一戶</button><button onclick="closeSheet()">取消</button><button class="pri" id="hlOk">加上去</button></div>`);
+  openSheet(`<h3 style="margin:0">📇 備註加一句話</h3><div class="hint">${esc(x.c)} ${esc(x.key)}</div>${NOTES.html(x.key)}<textarea id="hlT" rows="2" class="big" placeholder="例：改找陳太太 0912-345-678"></textarea><div class="hint">會加在這一戶備註的最後，這一戶的每一筆都看得到。要改欄位請到電腦的「🗂 住戶資料」。</div>
+    <div class="row"><button class="link" id="hlX" style="margin-right:auto" ${e.solo ? 'hidden' : ''}>不是這一戶</button><button onclick="closeSheet()">取消</button><button class="pri" id="hlOk">加上去</button></div>`);
   $('hlOk').onclick = () => { const v = $('hlT').value.trim(); if (!v) return toast('請先寫一句話'); NOTES.addLine(x.key, v); closeSheet(); renderList(); toast('已加到這一戶的備註'); };
   $('hlX').onclick = () => { e.hu = ''; save(); closeSheet(); renderList(); toast('不掛住戶了'); }; }
 function huPick(e) {
@@ -707,6 +781,84 @@ function huPick(e) {
   NOTES.picker($('hpB'), a => { e.hu = a; if (isCase(e) && !e.place) { const p = huPlace(a); e.place = p.place; if (p.site) { e.site = p.site; if (!p.known) S.conf.sites.push({ name: p.site, blds: [] }); } } save(); closeSheet(); renderList(); toast('已掛到 ' + a); }, { c: (huOf(e)[0] || st || {}).c });
   $('hpN').onclick = () => { e.hu = ''; save(); closeSheet(); renderList(); };
 }
+/* ============ 📍 這一戶：備註、聯絡人、案子、紀錄、這個月催收，都放在同一頁 ============ */
+// 送信登記的資料（同一台，只讀）：每次打開都重讀；沒用過送信登記就不要幫它建空的資料庫
+let SEND = null;
+function loadSend() {
+  if (!window.indexedDB) return Promise.resolve(null);
+  return new Promise(res => { let done = false; const fin = v => { if (!done) { done = true; SEND = v; res(v); } };
+    try { const r = indexedDB.open('songxin-log' + (BETA ? '-beta' : ''));
+      r.onupgradeneeded = () => { try { r.transaction.abort(); } catch (e) {} fin(null); };
+      r.onerror = r.onblocked = () => fin(null);
+      r.onsuccess = () => { const db = r.result; try { const q = db.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => { db.close(); fin(q.result || null); }; q.onerror = () => { db.close(); fin(null); }; } catch (e) { db.close(); fin(null); } };
+    } catch (e) { fin(null); } setTimeout(() => fin(null), 2000); });
+}
+const sendRows = k => SEND ? Object.values(SEND.roster || {}).filter(o => o && o.addr && NOTES.keyOf(o.addr) === k) : [];
+const sendEvs = k => { const ks = new Set(sendRows(k).map(o => o.key)); return SEND ? (SEND.events || []).filter(e => !e.deleted && ks.has(e.key) && (e.pid ? e.pid === SEND.rosterAt : Math.max(e.ts || 0, e.mt || 0) >= (SEND.rosterAt || 0))).sort((a, b) => b.ts - a.ts) : []; };
+// 找哪一戶：門牌數字、社區、備註裡的人名電話、名單上的承租人都能找
+function houseFind(q) {
+  const w = String(q || '').normalize('NFKC').toUpperCase().replace(/台/g, '臺').split(/[\s,，之號樓-]+/).filter(Boolean); if (!w.length) return [];
+  const all = {}; NOTES.areas().forEach(x => x.a.forEach(a => { all[a] = { key: a, c: x.c }; }));
+  NOTES.list().forEach(n => { all[n.a] = Object.assign(all[n.a] || { key: n.a, c: n.c || '' }, { t: [n.note, ...NOTES.ROLES.flatMap(([r]) => [(n[r] || {}).n, (n[r] || {}).p])].filter(Boolean).join(' ') }); });
+  Object.values(all).forEach(x => { const g = NOTES.groupOf(x.key); if (g) x.t = [x.t, g.n, g.p].filter(Boolean).join(' '); });
+  if (SEND) Object.values(SEND.roster || {}).forEach(o => { if (!o || !o.addr) return; const k = NOTES.keyOf(o.addr); (all[k] = all[k] || { key: k, c: o.base || '' }).s = [o.tenant, ...(o.phones || []), (NOTES.groupOf(k) || {}).n, (NOTES.groupOf(k) || {}).p].filter(Boolean).join(' '); });
+  const one = NOTES.find(q).map(x => x.key), P = String(q).replace(/\D/g, '');
+  return Object.values(all).filter(x => { if (one.includes(x.key)) return true;
+    const nums = x.key.match(/\d+/g) || [], hay = (x.key + ' ' + x.c + ' ' + (x.t || '') + ' ' + (x.s || '')).normalize('NFKC').toUpperCase().replace(/台/g, '臺');
+    if (P.length >= 6 && /^[\d\s-]+$/.test(q)) return hay.replace(/[-\s]/g, '').includes(P);
+    return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : hay.includes(t)); })
+    .sort((a, b) => one.includes(b.key) - one.includes(a.key) || a.key.localeCompare(b.key, 'zh-Hant', { numeric: true }));
+}
+const houseBtns = (q, n) => { const l = houseFind(q); return l.length ? l.slice(0, n).map(x => `<button class="hrow" data-hx="${esc(x.key)}">📍 <span>${esc(x.c)} <b style="white-space:normal">${esc(x.key)}</b></span></button>`).join('') + (l.length > n ? `<div class="hint">還有 ${l.length - n} 戶，再多打一點，例：161 6 1</div>` : '') : ''; };
+function houseSheet() {
+  openSheet(`<h3 style="margin:0">📍 找這一戶</h3><input id="hsQ" type="search" placeholder="門牌、人名或電話，例：161 6 1"><div id="hsL" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto"></div><div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">關閉</button></div>`);
+  const go = ev => { if (ev && ev.isComposing) return; const q = $('hsQ').value.trim(); $('hsL').innerHTML = !q ? '<div class="hint">打門牌的數字就好，用空白隔開。</div>' : houseBtns(q, 30) || `<div class="hint">找不到。${NOTES.areas().length ? '' : '還沒有門牌資料，請在電腦的「🗂 住戶資料」放入代管清冊。'}</div>`; };
+  $('hsQ').oninput = go; $('hsQ').addEventListener('compositionend', go); go(); loadSend().then(() => $('hsQ') && go()); $('hsQ').focus();
+}
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-hx]'); if (b) { closeSheet(); openHouse(b.dataset.hx); } });
+let houseKey = null, houseFrom = '';
+async function openHouse(k, from) { houseKey = k; houseFrom = from || ''; if (!$('caseV').hidden) closeCase(); await Promise.all([loadSend(), loadRoster()]); if (houseKey === k) { renderHouse(); $('houseV').querySelector('.body').scrollTop = 0; } }
+function closeHouse() { const f = houseFrom; $('houseV').hidden = true; houseKey = null; houseFrom = ''; if (f === 'send') location.href = BETA ? '../send-beta.html' : '../send.html'; }
+// 一戶的所有東西。之後要把好幾戶（含單獨的車位）連到同一個人，多叫幾次再合起來就好
+function houseData(k) {
+  const is = x => { const l = huOf(x); return l.length === 1 && l[0].key === k; };
+  const cases = S.cases.filter(is), ids = new Set(cases.map(c => c.id)), entries = [], maybe = [];
+  S.entries.forEach(e => { if (ids.has(e.cid)) return; const l = huOf(e); if (l.length === 1 ? l[0].key === k : false) entries.push(e); else if (l.length > 1 && l.some(x => x.key === k)) maybe.push(e); });
+  const nw = (a, b) => (b.d + (b.tm || '')).localeCompare(a.d + (a.tm || '')); entries.sort(nw); maybe.sort(nw); const open = entries.filter(e => !e.ok && !e.skip), past = entries.filter(e => e.ok || e.skip);
+  cases.sort((a, b) => caseDone(a) - caseDone(b) || String(b.created || '').localeCompare(String(a.created || '')));
+  const rows = sendRows(k), tel = [], seen = new Set(), add = (n, p, src) => { const d = telOf(p); if (d.length < 7 || seen.has(d)) return; seen.add(d); tel.push({ n: n || '', p, d, src }); };
+  NOTES.contacts(k).forEach(x => add(x.n, x.p, x.src));
+  rows.forEach(o => (o.phones || []).forEach(p => (NOTES.phonesIn(p).length ? NOTES.phonesIn(p) : [p]).forEach(y => add(o.tenant, y, '這個月名單'))));
+  [...entries, ...S.entries.filter(e => ids.has(e.cid))].forEach(e => (e.people || []).forEach(x => add(x.n, x.p, '紀錄上的聯絡人')));
+  contactsFor({ id: '', text: k, hu: k, people: [] }).forEach(x => add(x.n, x.p, x.src));
+  return { cases, entries, open, past, maybe, rows, tel, evs: sendEvs(k) };
+}
+function houseEv(e) { const a = ((SEND.actions || []).find(x => x.id === e.kind)) || { name: e.kind, type: '' }, d = new Date(e.ts);
+  return `<div class="htel" style="font-size:16px"><b>${d.getMonth() + 1}/${d.getDate()}</b><span>${esc(a.name)}${e.how ? '：' + esc(e.how) : a.type === 'call' ? '：結果未填' : ''}${e.note ? '　' + esc(e.note) : ''}</span></div>`; }
+let houseAll = false;
+function renderHouse() {
+  const k = houseKey; if (!k) return; const x = NOTES.info(k) || { c: '' }, D = houseData(k), keep = $('houseV').querySelector('.body'), y = keep ? keep.scrollTop : 0;
+  const row = (e, t) => `<button class="hrow ${e.ok ? 'done' : ''}" data-he="${e.id}"><b>${md(e.d)}</b><span>${e.ok ? '✓ ' : e.skip ? '（不用做了）' : '☐ '}${esc(t || shortT(e.text))}</span></button>`;
+  const caseB = c => { const p = prog(c), it = isList(c) ? c.list.map(i => { const d = itemDone(i), e = itemEntry(i); return `<div class="hint" style="font-size:16px">${i.skip ? '－ <s>' + esc(i.t) + '</s>' : (d ? '✓ ' : '☐ ') + esc(i.t)}${e && !i.skip ? `（${d ? md(e.okAt || e.d) + ' 做完' : '排 ' + md(e.d)}）` : ''}</div>`; }).join('') + extraOf(c).map(e => row(e)).join('') : stepsOf(c).map(e => row(e)).join('');
+    return `<details ${caseDone(c) ? '' : 'open'}><summary style="font-size:17px"><b>${esc(c.title)}</b>　${caseDone(c) ? '完成' : p.done + '/' + p.n}</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${infoHTML(c)}${it || '<div class="hint">還沒有步驟</div>'}<button class="sm" data-hc="${c.id}" style="align-self:flex-end">打開這件案子 ›</button></div></details>`; };
+  const g = NOTES.groupOf(k), car = /車位|地下.*層/.test(k), n = NOTES.html(k), lim = houseAll ? 1e9 : 20;
+  $('houseV').innerHTML = `<div class="top"><button class="pri backbtn" id="hvBack">← ${houseFrom === 'send' ? '回送信登記' : '回上一頁'}</button><b style="flex:1;font-size:17px">📍 這一戶</b></div>
+    <div class="body"><div><div style="font-size:21px;font-weight:900">${esc(k)}</div><div class="hint">${esc(x.c)}${D.rows.length && D.rows[0].tenant ? '｜名單上的承租人：' + esc(D.rows[0].tenant) : ''}${x.gone ? '｜不在最新清冊' : ''}</div></div>
+      <div class="hsec"><h3>📇 備註和聯絡人</h3>${g ? `<div class="nbox" style="font-size:16px">👥 <b>${esc([g.n, g.p].filter(Boolean).join(' '))}</b>　這 ${g.a.length} 戶都找同一個人${g.a.filter(a => a !== k).map(a => `<button class="hrow" data-hx="${esc(a)}" style="margin-top:6px">📍 <span>${esc(a)}</span></button>`).join('')}</div>` : ''}${n || (g || car ? '' : '<div class="hint">還沒有備註</div>')}
+        ${D.tel.map(t => `<div class="htel"><span style="flex:1 1 100%">${esc(t.n)} <small class="hint">${esc(t.src)}</small></span><a class="pb" href="tel:${esc(t.d)}">📞 ${esc(t.p)}</a>${/^09\d{8}$/.test(t.d) ? `<a class="pb" href="sms:${esc(t.d)}">💬</a>` : ''}</div>`).join('') || '<div class="hint">還沒有電話</div>'}
+        ${D.tel.length ? '<div class="hint">從這裡打電話不會自動記錄。要記錄，請從那一筆工作或送信登記打。</div>' : ''}<button class="sm" id="hvLine" ${car ? 'hidden' : ''} style="align-self:flex-start">＋ 備註加一句話</button></div>
+      <div class="hsec"><h3>📁 案子（${D.cases.length}）</h3>${D.cases.map(caseB).join('') || '<div class="hint">沒有掛在這一戶的案子</div>'}</div>
+      <div class="hsec"><h3>📋 工作紀錄（${D.entries.length}）</h3>${D.cases.length ? '<div class="hint">案子裡的步驟在上面</div>' : ''}${D.open.length ? `<b>還沒做完（${D.open.length}）</b>${D.open.map(e => row(e)).join('')}` : ''}${D.past.length ? `<b>做過的（${D.past.length}）</b>${D.past.slice(0, lim).map(e => row(e)).join('')}` : ''}${D.entries.length ? '' : '<div class="hint">沒有其他紀錄</div>'}${D.past.length > lim ? `<button class="sm" id="hvAll">再看 ${D.past.length - lim} 筆</button>` : ''}
+        ${D.maybe.length ? `<details><summary>可能也是這一戶（${D.maybe.length} 筆，門牌對到好幾戶）</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${D.maybe.map(e => `<div>${row(e)}<button class="link" data-hy="${e.id}">是這一戶</button></div>`).join('')}</div></details>` : ''}</div>
+      <div class="hsec"><h3>📮 這個月催收${SEND && SEND.title ? `<span class="hint">　${esc(SEND.title)}</span>` : ''}</h3>${!SEND || !Object.keys(SEND.roster || {}).length ? '<div class="hint">這台的送信登記還沒有這個月的名單</div>' : !D.rows.length ? '<div class="hint">這一戶不在這個月的催收名單</div>' : `<div>${esc(D.rows.flatMap(o => o.items || []).join('、') + (D.rows.some(o => (o.items || []).length) ? '　' : ''))}${D.rows.some(o => o.amount > 0) ? '欠 ' + D.rows.reduce((t, o) => t + (o.amount || 0), 0).toLocaleString() : D.rows.some(o => o.owe) ? '有欠款' : ''}</div>${D.evs.map(houseEv).join('') || '<div class="hint">這個月還沒有催收紀錄</div>'}`}</div>
+    </div>`;
+  $('houseV').hidden = false; const B0 = $('houseV'); B0.querySelector('.body').scrollTop = y;
+  $('hvBack').onclick = closeHouse; $('hvLine').onclick = () => huLine({ id: '', text: k, hu: k, solo: 1 }); if ($('hvAll')) $('hvAll').onclick = () => { houseAll = true; renderHouse(); };
+  B0.querySelectorAll('[data-he]').forEach(b => b.onclick = () => moreSheet(find(b.dataset.he)));
+  B0.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => openCase(b.dataset.hc));
+  B0.querySelectorAll('[data-hy]').forEach(b => b.onclick = () => { find(b.dataset.hy).hu = k; save(); renderList(); toast('已掛到這一戶'); });
+}
+function takeHouseHash() { const m = location.hash.match(/^#house=(.+)$/); if (!m) return; history.replaceState(history.state, '', location.href.split('#')[0]); try { openHouse(decodeURIComponent(m[1]), 'send'); } catch (e) {} }
 function entryHTML(e, showDate) {
   const age = !e.ok && showDate ? daysAgo(e.d) : 0; // 負的＝還沒到
   if (selMode) return `<div class="entry ${picked.has(e.id) ? 'sel' : ''}" data-pick="${e.id}"><div class="t"><span class="ckb">${picked.has(e.id) ? '✓' : ''}</span><b>${md(e.d)}${e.tm ? ' ' + e.tm : ''}</b>　${esc(full(e))}</div></div>`;
@@ -774,9 +926,9 @@ function renderPhone(nTodo) {
   $('phFind').onclick = () => { findOpen = true; renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); };
   if ($('phPaste')) $('phPaste').onclick = pasteSheet;
   const M = [['📋', '貼上文字', '從 LINE、日曆複製的', pasteSheet], ['📁', '開新案子', '好幾個步驟的事', () => newCaseSheet()], ['📐', '設計範本', '案子要做的步驟', () => openTpl()],
-    ['🔍', '搜尋、篩選', '找以前記的', () => { setTab('log'); renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); }], ['⬇', '匯出 Excel', '交給公司', xlsSheet], ['☑', '選取刪除', '一次刪很多筆', () => { setTab('log'); selMode = true; picked.clear(); renderList(); }],
+    ['🔍', '搜尋、篩選', '找以前記的', () => { setTab('log'); renderList(); setTimeout(() => $('fq') && $('fq').focus(), 50); }], ['🏠', '找這一戶', '備註、案子、紀錄、催收一次看', houseSheet], ['⬇', '匯出 Excel', '交給公司', xlsSheet], ['☑', '選取刪除', '一次刪很多筆', () => { setTab('log'); selMode = true; picked.clear(); renderList(); }],
     ['🗑', '垃圾桶', `刪掉的救回來${(S.trash || []).length ? '（' + S.trash.length + '）' : ''}`, trashSheet], ['☁', '雲端同步', SY && SY.url ? syncLine() : '手機、筆電同一份', () => setSheet()],
-    ['📍', '工作地點', S.conf.sites[0].name, locSheet], ['🔧', '按鈕選項', '地點、東西、一起的人', () => optsSheet('items')], ['💬', '簡訊範本', '約時間、完工通知…', () => smsTplSheet()], ['📇', '住戶通訊錄', (S.conf.book || []).length ? (S.conf.book.length + ' 位，傳簡訊自動帶電話') : '從手機通訊錄匯入', bookSheet], ['🧰', '其他工具', '送信登記、提報單', toolsSheet], ['⚙', '設定', '字的大小、備份、教學', () => setSheet()]];
+    ['📍', '工作地點', S.conf.sites[0].name, locSheet], ['🔧', '按鈕選項', '地點、東西、一起的人', () => optsSheet('items')], ['💬', '簡訊範本', '約時間、完工通知…', () => smsTplSheet()], ['🗂', '住戶資料', '聯絡人、備註、代管清冊', () => { location.href = BETA ? '../people-beta.html' : '../people.html'; }], ['📇', '匯入手機通訊錄', (S.conf.book || []).length ? (S.conf.book.length + ' 位，傳簡訊自動帶電話') : '從手機通訊錄匯入', bookSheet], ['🧰', '其他工具', '送信登記、提報單', toolsSheet], ['⚙', '設定', '字的大小、備份、教學', () => setSheet()]];
   $('menu').innerHTML = `<h2 style="margin-top:4px">☰ 功能</h2><div class="mgrid">${M.map((m, i) => `<button class="mtile" data-mi="${i}"><i>${m[0]}</i><span><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span></button>`).join('')}</div>`;
   document.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => M[+b.dataset.mi][3]());
 }
@@ -785,15 +937,44 @@ addEventListener('resize', (() => { let w = PH(); return () => { if (PH() !== w)
 let tgrp = uiGet('tgrp', 'place'); const openGrp = new Set();
 const AGE = ['超過一個月', '超過一週', '一週內'];
 const ageOf = e => { const a = daysAgo(e.d); return a > 30 ? AGE[0] : a > 7 ? AGE[1] : AGE[2]; };
+// 🏠 照住戶：從掛在那一戶的紀錄和案子算出來，打勾就少一件。案子算一件，裡面的步驟不另外算
+function houseTodo() {
+  const H = {}, loose = [], one = l => l.length === 1 ? l[0] : null, get = x => H[x.key] = H[x.key] || { key: x.key, c: x.c || '', cases: [], entries: [] }, inCase = {};
+  S.cases.filter(c => !caseDone(c)).forEach(c => { const h = one(caseHu(c)); inCase[c.id] = h ? h.key : ''; if (h) get(h).cases.push(c); else loose.push(c); });
+  S.entries.filter(e => !e.ok && !e.imp && !e.skip).forEach(e => { const h = one(huOf(e)); if (e.cid && e.cid in inCase && (!h || h.key === inCase[e.cid])) return; if (h) get(h).entries.push(e); else loose.push(e); });
+  const from = x => isCase(x) ? (stepsOf(x).filter(e => !e.ok && !e.skip).map(e => e.d).sort()[0] || String(x.created || today()).slice(0, 10)) : x.d;
+  const age = l => Math.max(0, ...l.map(x => daysAgo(from(x)) || 0));
+  return { list: Object.values(H).map(h => ({ ...h, n: h.cases.length + h.entries.length, age: age([...h.cases, ...h.entries]) })).sort((a, b) => b.age - a.age || a.key.localeCompare(b.key, 'zh-Hant', { numeric: true })), loose, looseAge: age(loose) };
+}
+// 這個月催收還沒處理的戶（跟送信登記「還沒通知」同一套算法）；只標出來，不算進件數
+function dunLeft() {
+  const out = new Set(); if (!SEND) return out; const P = SEND.primary || 'deliver', A = (SEND.actions || []).find(a => a.id === P) || {}, ty = l => String(l || '').replace(/\s*#\s*\d+$/, '').trim(), own = SEND.customItems || [], by = {};
+  (SEND.events || []).forEach(e => { if (!e.deleted && e.kind === P && !(A.fails || []).includes(e.how)) (by[e.key] = by[e.key] || []).push(e); });
+  const now = e => e.pid ? e.pid === SEND.rosterAt : Math.max(e.ts || 0, e.mt || 0) >= (SEND.rosterAt || 0);
+  Object.values(SEND.roster || {}).forEach(o => { if (!o || !o.addr || !(o.amount > 0 || o.owe || o.virtual || (o.items || []).some(l => own.includes(ty(l))))) return;
+    const its = (o.items || []).filter(l => !(A.items || []).length || A.items.includes(ty(l))), ev = by[o.key] || [];
+    if (!(its.length ? its.every(l => ev.some(e => (!(e.items || []).length || e.items.includes(l)) && (own.includes(ty(l)) || now(e)))) : ev.some(now))) out.add(NOTES.keyOf(o.addr)); });
+  return out;
+}
+const tgBar = on => `<div class="phbar"><span class="hint">分組</span><div class="vt">${(PH() ? [['place', '📍 地點'], ['age', '⏳ 拖多久']] : [['date', '📅 日期']]).concat([['house', '🏠 住戶']]).map(([k, t]) => `<button data-tg="${k}" class="${on === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+function houseGroups() {
+  const T = houseTodo(), D = dunLeft(), only = [...D].filter(k => !T.list.some(h => h.key === k)).length, on = openGrp.has('~');
+  return `<h2>🏠 還有事的住戶（${T.list.length} 戶）</h2>${tgBar('house')}
+    <div class="pgroups">${T.list.map(h => `<div class="pg"><button class="pgh" data-hx="${esc(h.key)}"><span class="pgn" style="white-space:normal">${esc(h.key)}${h.cases.map(c => `<br><small class="hint">📁 ${esc(c.title)}　做到 ${prog(c).done}/${prog(c).n}</small>`).join('')}${D.has(h.key) ? '<br><small class="hint">📮 催收未處理</small>' : ''}</span><span class="pgc">還有 ${h.n} 件</span><span class="pga ${h.age > 30 ? 'late' : ''}">最久 ${h.age} 天</span><b>›</b></button></div>`).join('') || '<p class="hint">掛在住戶的事都做完了。</p>'}
+    ${T.loose.length ? `<div class="pg ${on ? 'on' : ''}"><button class="pgh" data-pg="~"><span class="pgn">沒掛住戶</span><span class="pgc">${T.loose.length} 件</span><span class="pga ${T.looseAge > 30 ? 'late' : ''}">最久 ${T.looseAge} 天</span><b>${on ? '▴' : '▾'}</b></button>
+      ${on ? `<div class="pgb">${T.loose.map(x => `<div style="display:flex;flex-direction:column;gap:4px">${isCase(x) ? `<button class="hrow" data-case2="${x.id}">📁 <span>${esc(x.title)}　做到 ${prog(x).done}/${prog(x).n}</span></button>` : entryHTML(x, true)}<button class="link" data-hp2="${x.id}" style="align-self:flex-start">📍 掛到哪一戶</button></div>`).join('')}</div>` : ''}</div>` : ''}</div>
+    ${only ? `<p class="hint">📮 另外有 ${only} 戶只有這個月的催收還沒處理，請到送信登記看。</p>` : ''}`;
+}
 function pendGroups(pend) {
-  if (!pend.length) return '';
+  if (tgrp === 'house') return houseGroups();
+  if (!pend.length) return S.entries.length ? tgBar(tgrp) : '';
   const g = {}; pend.forEach(e => { const k = tgrp === 'age' ? ageOf(e) : placeOf(e); (g[k] = g[k] || []).push(e); });
   const keys = tgrp === 'age' ? AGE.filter(k => g[k]) : Object.keys(g).sort((a, b) => g[a][0].d.localeCompare(g[b][0].d));
   const old = pend.filter(e => daysAgo(e.d) > 30).length, mon = today().slice(0, 7);
   const nag = old >= 3 && uiGet('staleAsk', '') !== mon ? `<div class="stale"><b>🧹 有 ${old} 筆超過一個月還沒做完</b><div>做完了就勾掉；取消了、不用做了，點開那一筆按「🚫 不用做了」，它就不會再出現在這裡（紀錄裡還留著）。</div>
     <div class="row"><button class="pri" id="stGo">開始整理</button><button id="stNo">這個月先不要</button></div></div>` : '';
   return nag + `<h2 style="display:flex;align-items:center;gap:6px"><span style="flex:1">⚠ 之前還沒做完的（${pend.length}）</span></h2>
-    <div class="phbar"><span class="hint">分組</span><div class="vt"><button data-tg="place" class="${tgrp === 'place' ? 'on' : ''}">📍 地點</button><button data-tg="age" class="${tgrp === 'age' ? 'on' : ''}">⏳ 拖多久</button></div></div>
+    ${tgBar(tgrp)}
     <div class="pgroups">${keys.map(k => { const L = g[k], on = openGrp.has(k) || keys.length === 1, a = daysAgo(L[0].d);
       return `<div class="pg ${on ? 'on' : ''}"><button class="pgh" data-pg="${esc(k)}"><span class="pgn">${esc(k)}</span><span class="pgc">${L.length} 筆</span>${tgrp === 'place' ? `<span class="pga ${a > 30 ? 'late' : ''}">最久 ${a} 天</span>` : ''}<b>${on ? '▴' : '▾'}</b></button>
         ${on ? `<div class="pgb">${L.map(e => entryHTML(e, true)).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
@@ -801,6 +982,8 @@ function pendGroups(pend) {
 function bindGroups() {
   document.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { tgrp = b.dataset.tg; uiSet('tgrp', tgrp); openGrp.clear(); renderList(); });
   document.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const k = b.dataset.pg; openGrp.has(k) ? openGrp.delete(k) : openGrp.add(k); renderList(); });
+  document.querySelectorAll('[data-hp2]').forEach(b => b.onclick = () => huPick(tgt(b.dataset.hp2)));
+  document.querySelectorAll('[data-case2]').forEach(b => b.onclick = () => openCase(b.dataset.case2));
   if ($('stGo')) $('stGo').onclick = () => { tgrp = 'age'; uiSet('tgrp', 'age'); openGrp.clear(); openGrp.add(AGE[0]); uiSet('staleAsk', today().slice(0, 7)); renderList(); };
   if ($('stNo')) $('stNo').onclick = () => { uiSet('staleAsk', today().slice(0, 7)); renderList(); };
 }
@@ -832,11 +1015,12 @@ function loadRoster() {
 function contactsFor(e) {
   const out = [], seen = new Set(), add = (n, p, src) => { const k = telOf(p); if (!k || seen.has(k)) return; seen.add(k); out.push({ n: n || '', p, src }); };
   (e.people || []).forEach(x => add(x.n, x.p, '這一筆'));
+  const now = (n, p, src) => { const c = NOTES.current(n, p); if (c) NOTES.phonesIn(c.p).forEach(q => add(c.n, q, '聯絡人')); else add(n, p, src); }; // 已經放進「住戶資料」的，用那邊現在的電話
   const uk = unitKey(placeOf(e)), hs = huOf(e), hk = hs.length === 1 ? hs[0].key : '';
   const other = k => hk && k.length === 1 && k[0].key !== hk; // 門牌數字一樣、其實是別的社區的，不要帶出來
   if (hk) NOTES.contacts(hk).forEach(x => add(x.n, x.p, x.src));
-  S.entries.forEach(x => { if (x !== e && (x.people || []).length && ((hk && x.hu === hk) || (unitKey(placeOf(x)) === uk && !other(huOf(x))))) x.people.forEach(y => add(y.n, y.p, '以前記過')); });
-  (S.conf.book || []).forEach(b => { if (b.u === uk) b.p.forEach(ph => add(b.n, ph, '通訊錄')); });
+  S.entries.forEach(x => { if (x !== e && (x.people || []).length && ((hk && x.hu === hk) || (unitKey(placeOf(x)) === uk && !other(huOf(x))))) x.people.forEach(y => now(y.n, y.p, '以前記過')); });
+  (S.conf.book || []).forEach(b => { if (b.u === uk) { const c = NOTES.current(b.n, b.p.join('、')); if (c) NOTES.phonesIn(c.p).forEach(q => add(c.n, q, '聯絡人')); else b.p.forEach(ph => add(b.n, ph, '通訊錄')); } });
   ((ROSTER || {})[uk] || []).filter(o => !hk || NOTES.keyOf(o.addr) === hk).forEach(o => (o.phones || []).forEach(ph => { const m = String(ph).match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/); if (m) add(o.tenant, m[0], '送信登記'); }));
   return out;
 }
@@ -888,7 +1072,7 @@ function vcfParse(txt) {
 function bookSheet() {
   const B = S.conf.book || [], ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   openSheet(`<h3 style="margin:0">📇 住戶通訊錄</h3>
-    <div class="hint">現在存了 <b id="bkN">${B.length}</b> 位住戶。傳簡訊時，系統用<b>門牌</b>對到這裡的電話。</div>
+    <div class="hint">現在存了 <b id="bkN">${B.length}</b> 位住戶。傳簡訊時，系統用<b>門牌</b>對到這裡的電話。放好之後，到電腦的「🗂 住戶資料」把他們放進聯絡人，以後改電話就只要改那邊。</div>
     <div class="card" style="padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--warn-soft)"><b>手機通訊錄的取名方式</b><div>名字前面加門牌，例：<b>153-29-22 林小姐</b>（153號29樓之22）、<b>161-6-1 陳先生</b>。也可以寫完整的「153號29樓之22」，或寫在「公司」「備註」欄。沒有門牌的聯絡人不會被匯入。</div></div>
     <div class="lbl">從手機匯出聯絡人檔（.vcf）</div>
     <div class="hint">${ios ? 'iPhone：打開「聯絡人」，用兩隻手指往下滑一次選很多位（或長按清單→選取）→ 分享 → 儲存到「檔案」。再回來這裡按下面的按鈕選那個檔案。' : 'Android：打開「聯絡人」→ 設定 → 匯出 → 存成 .vcf 檔。再回來這裡按下面的按鈕選那個檔案。'}</div>
@@ -990,7 +1174,7 @@ function renderList() {
         ['地點', `<button class="chip ${!fplace ? 'on' : ''}" data-fp="">全部</button>` + topOf(list, bldOf, { fplace: '' }).map(([k, n]) => `<button class="chip ${fplace === k ? 'on' : ''}" data-fp="${esc(k)}">${esc(k)} ${n}</button>`).join('')],
         ['事情', `<button class="chip ${!fitem ? 'on' : ''}" data-fi="">全部</button>` + topOf(list, itemOf, { fitem: '' }).map(([k, n]) => `<button class="chip ${fitem === k ? 'on' : ''}" data-fi="${esc(k)}">${esc(k)} ${n}</button>`).join('')]]
         .map(([lb, h]) => `<div class="frow"><span class="mlb">${lb}</span><div class="chips">${h}</div></div>`).join('')}</div>
-    <div class="row" style="justify-content:flex-end;margin:8px 0 4px">${selMode ? '<span class="hint">點每一筆來勾選，下面按刪除</span>' : '<button class="sm" id="bTrash">🗑 垃圾桶' + ((S.trash || []).length ? '（' + S.trash.length + '）' : '') + '</button><button class="sm" id="bXls">⬇ 匯出 Excel</button><button class="sm" id="bSel">☑ 選取刪除</button>'}</div></details>`;
+    <div class="row" style="justify-content:flex-end;margin:8px 0 4px">${selMode ? '<span class="hint">點每一筆來勾選，下面按刪除</span>' : '<button class="sm" id="bTrash">🗑 垃圾桶' + ((S.trash || []).length ? '（' + S.trash.length + '）' : '') + '</button><button class="sm" id="bHouse">🏠 找這一戶</button><button class="sm" id="bXls">⬇ 匯出 Excel</button><button class="sm" id="bSel">☑ 選取刪除</button>'}</div></details>`;
   $('toolsBox').innerHTML = ''; if ($('tools')) $('toolsBox').appendChild($('tools'));
   const fAct = fq;
   if (PH() && !selMode) $('toolsBox').innerHTML = ''; // 手機不用摺起來那一塊：匯出、刪除在「功能」
@@ -1017,6 +1201,7 @@ function renderList() {
   $('dash').querySelectorAll('.tile').forEach((b, i) => b.onclick = () => { fil = ['todo', 'all', 'ok'][i]; if (PH()) { toolsOpen = true; setTab('log'); } renderList(); });
   if ($('fq')) { const go = ev => { if (ev.isComposing) return; fq = ev.target.value.trim(); const pos = ev.target.selectionStart; renderList(); const f = $('fq'); f.focus(); try { f.setSelectionRange(pos, pos); } catch (x) {} };
     $('fq').oninput = go; $('fq').addEventListener('compositionend', go); } // 注音打字中不要重畫，選好字才找
+  if ($('bHouse')) $('bHouse').onclick = houseSheet;
   if ($('bXls')) $('bXls').onclick = xlsSheet;
   if ($('bTrash')) $('bTrash').onclick = trashSheet;
   if ($('bSel')) $('bSel').onclick = () => { selMode = true; picked.clear(); renderList(); };
@@ -1031,9 +1216,11 @@ function renderList() {
     const res = list.filter(e => todoFind ? !e.ok && !e.skip && textHit(e) : passF(e)).sort((a, b) => (b.d + (b.tm || '')).localeCompare(a.d + (a.tm || '')));
     $('pending').innerHTML = ''; $('today').innerHTML = ''; $('days').innerHTML = '';
     $('results').innerHTML = `<h2>${todoFind ? '還沒做完' : [FIL[fil], ftime !== 'all' && FT[ftime], fplace && '📍' + esc(fplace), fitem && '🔧' + esc(fitem)].filter(Boolean).join('・')}${fq ? `・「${esc(fq)}」` : ''}：${res.length} 筆 <button class="link" id="fClr">清除篩選</button></h2><div style="display:flex;flex-direction:column;gap:6px">${res.map(e => entryHTML(e, true)).join('') || '<p class="hint">沒有符合的</p>'}</div>`;
+    if (fq) { const h = houseBtns(fq, 5); if (h) $('results').insertAdjacentHTML('afterbegin', `<h2>📍 這一戶的全部</h2><div style="display:flex;flex-direction:column;gap:6px">${h}</div>`); }
     $('fClr').onclick = () => { if (!todoFind) { fil = 'all'; ftime = 'all'; fplace = ''; fitem = ''; } fq = ''; renderList(); };
   } else if ($('results').innerHTML = '', PH()) $('pending').innerHTML = pendGroups(pend);
-  else $('pending').innerHTML = pend.length ? `<h2>⚠ 之前還沒做完的（${pend.length}）</h2><div style="display:flex;flex-direction:column;gap:6px">${pend.map(e => entryHTML(e, true)).join('')}</div>` : '';
+  else if (tgrp === 'house') $('pending').innerHTML = houseGroups();
+  else $('pending').innerHTML = pend.length || list.length ? `<h2>⚠ 之前還沒做完的（${pend.length}）</h2>${tgBar('date')}<div style="display:flex;flex-direction:column;gap:6px">${pend.map(e => entryHTML(e, true)).join('')}</div>` : '';
   if (!filtering) {
   // 之前的日子：案子裡還沒做的步驟在上面「之前還沒做完的」裡
   const inLog = e => !(e.cid && !e.ok);
@@ -1063,6 +1250,7 @@ function renderList() {
   document.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => smsSheet(find(b.dataset.sms)));
   document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => skipE(find(b.dataset.skip)));
   if (openCaseId && !$('caseV').hidden && !renderList.inCase) { renderList.inCase = true; openCase(openCaseId); renderList.inCase = false; }
+  if (houseKey && !$('houseV').hidden) renderHouse();
   $('selN').textContent = `已選 ${picked.size} 筆`; $('selDel').disabled = !picked.size; $('selDel').textContent = '🗑 刪除'; delete $('selDel').dataset.sure;
   document.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => tick(find(b.dataset.ok)));
   document.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => calSheet(find(b.dataset.cal)));
@@ -1137,7 +1325,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v37・12/30${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v40・12/30${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -1514,6 +1702,7 @@ function toolsSheet() {
   openSheet(`<h3 style="margin:0">🧰 其他工具</h3><div class="hint">切過去不會影響工作日誌的資料，回來時一樣在這裡。</div>
     <a class="toolk" href="../send.html"><span class="ic">📮</span><span><b>送信登記</b><span class="d">送信、簡訊、電話的紀錄，寫回總表</span></span></a>
     <a class="toolk" href="../other.html"><span class="ic">📄</span><span><b>他項提報單</b><span class="d">電腦用：每個月的提報單和照片</span></span></a>
+    <a class="toolk" href="../people${BETA ? '-beta' : ''}.html"><span class="ic">🗂</span><span><b>住戶資料</b><span class="d">聯絡人、備註、代管清冊</span></span></a>
     <a class="toolk" href="../merge.html"><span class="ic">🧩</span><span><b>催收合併工具</b><span class="d">電腦用：租金、管理費催收表合併</span></span></a>
     <a class="toolk" href="../"><span class="ic">🏠</span><span><b>全部工具的首頁</b><span class="d">要加到手機桌面的說明也在這裡</span></span></a>
     <div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">關閉</button></div>`);
@@ -2110,7 +2299,7 @@ let tourI = 0, tourList = [];
 /* ============ 手機的「返回」：先關掉最上面的畫面，不會直接離開工作日誌 ============ */
 let guard = false;
 function ensureGuard() { if (!guard) { try { history.pushState({ wl: 1 }, ''); guard = true; } catch (e) {} } }
-const anyOpen = () => ['tour', 'bigEd', 'sheet', 'builder', 'tplV', 'caseV'].some(id => !$(id).hidden);
+const anyOpen = () => ['tour', 'bigEd', 'sheet', 'builder', 'tplV', 'caseV', 'houseV'].some(id => !$(id).hidden);
 new MutationObserver(() => { if (anyOpen()) ensureGuard(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 addEventListener('popstate', () => {
   guard = false;
@@ -2120,6 +2309,7 @@ addEventListener('popstate', () => {
   else if (!$('builder').hidden) { if (step > 0) { step--; renderBuilder(); } else closeComposer(); }
   else if (!$('tplV').hidden) closeTpl();
   else if (!$('caseV').hidden) closeCase();
+  else if (!$('houseV').hidden) closeHouse();
   if (anyOpen()) ensureGuard();
 });
 function startTour() {
@@ -2265,16 +2455,16 @@ function takeSyncHash() {
 }
 // 備註用這裡的雲端設定；試用版還沒設定的話，借用正式版的
 const mainSY = () => { try { const v = JSON.parse(localStorage.getItem('worklog-v1-sync') || 'null'); return v && v.url ? v : null; } catch (e) { return null; } };
-NOTES.setup({ creds: () => SY.url ? SY : BETA ? mainSY() : null, changed: () => renderList() });
+NOTES.setup({ pc: !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), creds: () => SY.url ? SY : BETA ? mainSY() : null, changed: () => renderList() });
 if (!SY.url) NOTES.sync();
 takeSyncHash();
-addEventListener('hashchange', () => { if (takeSyncHash()) syncNow(); });
+addEventListener('hashchange', () => { if (takeSyncHash()) syncNow(); takeHouseHash(); });
 $('bTools').onclick = toolsSheet;
 $('syncSt').onclick = () => { toast(syncLine()); syncNow(); };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncNow(); if (houseKey || tgrp === 'house') loadSend().then(renderList); } });
 addEventListener('online', () => syncNow());
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 180000);
-renderList();
+renderList(); loadSend().then(() => { if (tgrp === 'house') renderList(); }); takeHouseHash();
 syncStatus(); if (SY.url) setTimeout(syncNow, 500);
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
