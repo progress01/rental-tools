@@ -656,6 +656,7 @@ function render() {
   list.querySelectorAll('[data-ph]').forEach(x => x.onclick = ev => { ev.preventDefault(); showPhoto(x.dataset.ph); });
   list.querySelectorAll('[data-nedit]').forEach(x => x.onclick = () => noteEdit(S.roster[x.dataset.nedit].addr));
   list.querySelectorAll('[data-nok]').forEach(x => x.onclick = () => { const o = S.roster[x.dataset.nok]; NOTES.put(o.addr, { ten: o.tenant }); render(); toast('已確認，備註照用'); });
+  list.querySelectorAll('[data-house]').forEach(x => x.onclick = async () => { saveUI(); await saveNow(); location.href = (BETA ? 'log-beta/' : 'log/') + '#house=' + encodeURIComponent(NOTES.keyOf(x.dataset.house)); }); // 備註、案子、紀錄、催收放在同一頁
   bindPress(list, render); if (!$('viewNote').classList.contains('hidden') && !$('viewNote').contains(document.activeElement)) renderNotes();
   $('tabNote').classList.toggle('hidden', IS_PHONE);
   renderLog(); pendBar();
@@ -684,7 +685,7 @@ function cardHTML(o) {
   return `<div class="card ${done ? 'done' : st ? st.c : ''}">
     <div class="side">${n != null ? `<span class="num">${esc(String(n))}</span>` : ''}${st ? `<span class="st ${st.c}"><i></i>${esc(st.t)}</span>` : ''}</div>
     <div class="main">
-    <div class="addr">${esc(shortAddr(o.addr))}</div>
+    <div class="addr">${esc(shortAddr(o.addr))}${isCar(o) ? '' : ` <button class="small" data-house="${esc(o.addr)}" style="font-weight:400">📍 這一戶</button>`}</div>
     <div class="meta">${metaHTML(o)}</div>
     ${its.length ? `<div class="items">${its.map(l => itemStatusHTML(o, l)).join('')}</div>` : ''}
     ${badges ? `<div class="badges">${badges}</div>` : ''}
@@ -1315,7 +1316,7 @@ $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
     <button id="mHelp">❓ 怎麼用</button>
     <button class="danger" id="mWipe">🗑 清空這台的所有資料</button>
     <button onclick="closeSheet()">關閉</button>
-    <div class="hint">版本 12/30-3${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 12/30-4${BETA ? '（試用版）' : ''}</div>
   </div>`) ?? bindMenu();
 function bindMenu() {
   $('mTools').onclick = () => openSheet(`<h3>🧰 其他工具</h3><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><a href="log/" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📝</span><span><b>工作日誌</b><br><span style="font-size:14px;color:#66706a">每天做的事、案子清單、上日曆</span></span></a><a href="other.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📄</span><span><b>他項提報單</b><br><span style="font-size:14px;color:#66706a">電腦用：每個月的提報單和照片</span></span></a><a href="merge.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🧩</span><span><b>催收合併工具</b><br><span style="font-size:14px;color:#66706a">電腦用：租金、管理費催收表合併</span></span></a><a href="./" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🏠</span><span><b>全部工具的首頁</b><br><span style="font-size:14px;color:#66706a">要加到手機桌面的說明也在這裡</span></span></a><button onclick="closeSheet()">關閉</button></div>`);
