@@ -103,7 +103,7 @@ const NOTES = (() => {
   /* ---- 選一戶：社區 → 門牌 ---- */
   function picker(box, onPick, opt = {}) {
     const A = areas(); let c = opt.c || (A[0] || {}).c || '';
-    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的送信登記「📂 放入檔案」選代管清冊，放一次就好。</div>'; return; }
+    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的送信登記按「🏠 放入代管清冊」，放一次就好。</div>'; return; }
     box.innerHTML = `<div class="hint">哪個社區</div><select class="npC" style="width:100%;font-size:17px;padding:10px">${A.map(x => `<option ${x.c === c ? 'selected' : ''} value="${E(x.c)}">${E(x.c)}（${E(x.s)}）</option>`).join('')}</select><input class="npQ" placeholder="門牌，例：153 29" style="width:100%;margin:8px 0;font-size:17px"><div class="npL" style="display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto"></div>`;
     const sel = box.querySelector('.npC'), q = box.querySelector('.npQ'), L = box.querySelector('.npL');
     const draw = () => { const w = norm(q.value.replace(/[\s之-]+/g, ' ')).length ? q.value.normalize('NFKC').split(/[\s之-]+/).filter(Boolean).map(norm) : [], all = (A.find(x => x.c === sel.value) || { a: [] }).a.filter(a => { const nums = a.match(/\d+/g) || []; return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : a.includes(t)); });

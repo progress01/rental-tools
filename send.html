@@ -121,7 +121,8 @@
   </div>
 </header>
 <nav class="abar">
-  <label class="btn primary" title="放入催收表，或另一台傳過來的送信紀錄">📂 放入檔案<input type="file" id="fileIn"></label>
+  <label class="btn primary" title="這個月的催收表（或合併表）">📂 放入催收表<input type="file" id="fileIn"></label>
+  <label class="btn hidden" id="bookBtn" title="公司的代管清冊，只取社區和門牌">🏠 放入代管清冊<input type="file" id="bookIn"></label>
   <button id="bExport" title="把名單和紀錄存成 Excel，傳到另一台（手機／電腦）">📤 傳到另一台</button>
   <button id="bMenu" aria-label="更多">⋯</button>
 </nav>
@@ -278,7 +279,7 @@ const NOTES = (() => {
   /* ---- 選一戶：社區 → 門牌 ---- */
   function picker(box, onPick, opt = {}) {
     const A = areas(); let c = opt.c || (A[0] || {}).c || '';
-    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的送信登記「📂 放入檔案」選代管清冊，放一次就好。</div>'; return; }
+    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的送信登記按「🏠 放入代管清冊」，放一次就好。</div>'; return; }
     box.innerHTML = `<div class="hint">哪個社區</div><select class="npC" style="width:100%;font-size:17px;padding:10px">${A.map(x => `<option ${x.c === c ? 'selected' : ''} value="${E(x.c)}">${E(x.c)}（${E(x.s)}）</option>`).join('')}</select><input class="npQ" placeholder="門牌，例：153 29" style="width:100%;margin:8px 0;font-size:17px"><div class="npL" style="display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto"></div>`;
     const sel = box.querySelector('.npC'), q = box.querySelector('.npQ'), L = box.querySelector('.npL');
     const draw = () => { const w = norm(q.value.replace(/[\s之-]+/g, ' ')).length ? q.value.normalize('NFKC').split(/[\s之-]+/).filter(Boolean).map(norm) : [], all = (A.find(x => x.c === sel.value) || { a: [] }).a.filter(a => { const nums = a.match(/\d+/g) || []; return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : a.includes(t)); });
@@ -596,10 +597,13 @@ function parseTransfer(sheets) {
 // 另一台傳來的檔案，要不要連名單一起換：開了同步之後，名單只從電腦放入的催收表來
 const takeRoster = T => !Object.keys(S.roster).length || (!SY.url && T.rosterAt > S.rosterAt);
 const bookAt = () => { const b = NOTES.bookInfo(); return b ? fmtTime(b.at).split(' ')[0] : ''; };
-async function loadFile(file) {
+// want：按的是哪一個按鈕（roster 催收表、book 代管清冊、other 另一台傳來的）；選錯檔案就提醒，不放進去。拖進來、分享進來的沒有 want，自動分
+async function loadFile(file, want) {
   let sheets;
   try { sheets = await readWorkbook(file); } catch (e) { return alert(e.message || e); }
   const book = NOTES.readBook(sheets);
+  if (book && want && want !== 'book') return alert(`這份是「代管清冊」，沒有放進去。\n${IS_PHONE ? '代管清冊請在電腦放入。' : '要放清冊，請按「🏠 放入代管清冊」。'}`);
+  if (!book && want === 'book') return alert(`這份不是代管清冊，沒有放進去。\n清冊要有「房舍(建案)名稱」和「建物門牌」這兩欄。${parseRoster(sheets) ? '\n\n這份看起來是催收表，請按「📂 放入催收表」。' : ''}`);
   if (book) { // 代管清冊
     if (IS_PHONE) return alert('代管清冊請在電腦放入。');
     const df = NOTES.bookDiff(book);
@@ -609,6 +613,7 @@ async function loadFile(file) {
   }
   const ours = sheets.find(s => s.name === '_送信紀錄');
   const T = ours ? parseTransfer([{ name: '紀錄', rows: ours.rows }, { name: '名單', rows: [['物件地址']] }, { name: '設定', rows: (sheets.find(s => s.name === '_送信設定') || { rows: [] }).rows }]) : parseTransfer(sheets);
+  if (want === 'other' && !T) return alert('這份不是另一台傳來的檔案，沒有放進去。\n' + (parseRoster(sheets) ? '這份看起來是催收表，請按「📂 放入催收表」。' : '請選另一台按「📤 傳到另一台」存下來的檔案。'));
   if (ours && T) {
     // 原本的表＋隱藏紀錄：名單從表本身讀，紀錄從隱藏分頁讀
     const R = parseRoster(sheets.filter(s => !OUR_SHEETS.includes(s.name)));
@@ -644,7 +649,8 @@ async function loadFile(file) {
   fillFromRoster(); save(); filter = 'todo'; render();
   toast(`已放入名單：${owe} 戶有欠款`);
 }
-$('fileIn').onchange = () => { const f = $('fileIn').files[0]; $('fileIn').value = ''; if (f) loadFile(f); };
+const pick = (id, want) => { $(id).onchange = () => { const f = $(id).files[0]; $(id).value = ''; if (f) { if (want === 'other') closeSheet(); loadFile(f, want); } }; };
+pick('fileIn', 'roster'); pick('bookIn', 'book'); $('bookBtn').classList.toggle('hidden', IS_PHONE);
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(f => /\.xlsx?m?$/i.test(f.name)); if (f) loadFile(f); });
 
@@ -766,7 +772,7 @@ function render() {
     : ''; // 都傳出去了就不佔位置
   const list = $('list');
   if (!all.length) {
-    list.innerHTML = `<div class="empty" style="grid-column:1/-1">${SY.url && IS_PHONE ? '<b>等電腦放入這個月的催收表</b>電腦放好之後，名單會自動出現在這裡。</div>' : `<b>先放入名單</b>按右上角「📂 放入檔案」，選這個月的催收表（或合併表）Excel<br>（電腦上也可以直接把檔案拖進來）。<p class="hint">如果是另一台傳過來的「送信紀錄」檔案，一樣用「放入檔案」。</p>${IS_PHONE ? '<p class="hint">LINE 收到的檔案：在 LINE 點檔案 →「儲存」，再回來按「📂 放入檔案」，選單裡點「最近」就會在最上面。</p>' : ''}</div>`}`;
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1">${SY.url && IS_PHONE ? '<b>等電腦放入這個月的催收表</b>電腦放好之後，名單會自動出現在這裡。</div>' : `<b>先放入名單</b>按下面「📂 放入催收表」，選這個月的催收表（或合併表）Excel<br>（電腦上也可以直接把檔案拖進來）。<p class="hint">如果是另一台傳過來的「送信紀錄」檔案，按「⋯」→「📥 放入另一台傳來的檔案」。</p>${IS_PHONE ? '<p class="hint">LINE 收到的檔案：在 LINE 點檔案 →「儲存」，再回來按「📂 放入催收表」，選單裡點「最近」就會在最上面。</p>' : ''}</div>`}`;
     $('stat').textContent = ''; renderLog(); return;
   }
   const qs = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
@@ -1284,7 +1290,7 @@ async function exportFile(asLog) {
       const d = new Date();
       download(M.blob, `${M.name}_已登記${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`);
       S.lastExport = Date.now(); save(); render();
-      return toast(IS_PHONE ? '已存好檔案（跟原本的表一樣），用 LINE 傳到電腦，再「放入檔案」' : '已存好檔案（跟原本的表一樣），用 LINE 傳到手機，再「放入檔案」');
+      return toast(IS_PHONE ? '已存好檔案（跟原本的表一樣），用 LINE 傳到電腦，再按「⋯」→「放入另一台傳來的檔案」' : '已存好檔案（跟原本的表一樣），用 LINE 傳到手機，再按「⋯」→「放入另一台傳來的檔案」');
     }
   }
   const all = Object.values(S.roster).sort(byFileOrder);
@@ -1303,7 +1309,7 @@ async function exportFile(asLog) {
   const blob = await writeXlsx(sheets);
   const d = new Date(), stamp = `${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
   download(blob, `${asLog ? '工作日誌' : '送信紀錄'}_${S.title || ''}_${stamp}.xlsx`);
-  if (!asLog) { S.lastExport = Date.now(); save(); render(); toast(IS_PHONE ? '已存好檔案，用 LINE 傳到電腦，再在電腦「放入檔案」' : '已存好檔案，用 LINE 傳到手機，再在手機「放入檔案」'); }
+  if (!asLog) { S.lastExport = Date.now(); save(); render(); toast(IS_PHONE ? '已存好檔案，用 LINE 傳到電腦，再在電腦按「⋯」→「放入另一台傳來的檔案」' : '已存好檔案，用 LINE 傳到手機，再在手機按「⋯」→「放入另一台傳來的檔案」'); }
 }
 $('bExport').onclick = () => exportFile(false);
 $('bLogXlsx').onclick = () => exportFile(true);
@@ -1443,6 +1449,7 @@ $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
     <button id="mTools">🧰 其他工具（工作日誌、他項提報單…）</button>
     <button id="mSync">☁ 手機電腦同步${SY.url ? '（已開）' : ''}</button>
+    <label class="btn">📥 放入另一台傳來的檔案<input type="file" id="otherIn"></label>
     <button id="mToday">📋 今天的工作日誌（貼到 LINE／日曆）</button>
     <button id="mTmpl">💬 簡訊範本</button>
     <button id="mAct">⚙ 按鈕選項設定</button>
@@ -1452,11 +1459,11 @@ $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
     <button id="mHelp">❓ 怎麼用</button>
     <button class="danger" id="mWipe">🗑 清空這台的所有資料</button>
     <button onclick="closeSheet()">關閉</button>
-    <div class="hint">版本 12/30-2${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 12/30-3${BETA ? '（試用版）' : ''}</div>
   </div>`) ?? bindMenu();
 function bindMenu() {
   $('mTools').onclick = () => openSheet(`<h3>🧰 其他工具</h3><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><a href="log/" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📝</span><span><b>工作日誌</b><br><span style="font-size:14px;color:#66706a">每天做的事、案子清單、上日曆</span></span></a><a href="other.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📄</span><span><b>他項提報單</b><br><span style="font-size:14px;color:#66706a">電腦用：每個月的提報單和照片</span></span></a><a href="merge.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🧩</span><span><b>催收合併工具</b><br><span style="font-size:14px;color:#66706a">電腦用：租金、管理費催收表合併</span></span></a><a href="./" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🏠</span><span><b>全部工具的首頁</b><br><span style="font-size:14px;color:#66706a">要加到手機桌面的說明也在這裡</span></span></a><button onclick="closeSheet()">關閉</button></div>`);
-  $('mSync').onclick = syncSheet;
+  $('mSync').onclick = syncSheet; pick('otherIn', 'other');
   $('mToday').onclick = todaySheet;
   $('mTmpl').onclick = tmplListSheet;
   $('mAct').onclick = actListSheet;
@@ -1465,10 +1472,10 @@ function bindMenu() {
   $('mMaster').onclick = () => unfilledSheet(exportMaster);
   $('mHelp').onclick = () => openSheet(`<h3>❓ 怎麼用</h3>
     <ol style="line-height:1.9;padding-left:20px;margin:10px 0">
-      <li><b>電腦</b>：「📂 放入檔案」選這個月的催收表 →「📤 傳到另一台」→ 用 LINE 傳給自己</li>
-      <li><b>手機</b>：LINE 把檔案存下來 → 打開這個網頁 →「📂 放入檔案」選那個檔案</li>
+      <li><b>電腦</b>：「📂 放入催收表」選這個月的催收表 →「📤 傳到另一台」→ 用 LINE 傳給自己</li>
+      <li><b>手機</b>：LINE 把檔案存下來 → 打開這個網頁 →「⋯」→「📥 放入另一台傳來的檔案」</li>
       <li><b>外出時</b>：搜尋地址 → 按送信、簡訊、電話、對方回覆、拜訪、備註</li>
-      <li><b>做完</b>：手機「📤 傳到另一台」→ LINE 傳回電腦 → 電腦「📂 放入檔案」</li>
+      <li><b>做完</b>：手機「📤 傳到另一台」→ LINE 傳回電腦 → 電腦「⋯」→「📥 放入另一台傳來的檔案」</li>
       <li><b>寫回主表</b>：電腦上「工作日誌」→「📥 下載主表」，紀錄會寫進原本催收表的「簡訊提醒」「電話聯繫」「貼單通知」「備註」欄</li>
     </ol>
     <p class="hint">${SY.url ? '同步開著：名單（不含金額）和紀錄會存在你自己的 Google 試算表。' : '資料只存在這台電腦／手機的瀏覽器裡，不會上傳到任何地方。'}照片只存在拍照的那台手機。</p>
@@ -1744,7 +1751,7 @@ const nPatch = (n, [r, f], v) => r === 'note' ? { note: v } : { [r]: { ...(n[r] 
 function renderNotes() {
   const all = NOTES.list(), ros = rosterByNote(), cs = [...new Set(all.map(n => n.c).filter(Boolean))], areas = NOTES.areas(); if (nc && !cs.includes(nc)) nc = '';
   $('viewNote').innerHTML = `<div class="tools"><select id="nC" style="padding:10px;width:auto;max-width:100%"><option value="">全部社區</option>${cs.map(c => `<option ${c === nc ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input type="search" id="nQ" placeholder="🔍 找門牌、姓名、電話、備註" value="${esc(nq)}" style="flex:1;min-width:200px"><button class="primary" id="nAdd">＋ 加一戶</button></div>
-    <p class="hint">${bookAt() ? `代管清冊上次更新：${bookAt()}，${NOTES.bookInfo().c} 個社區、${NOTES.bookInfo().n} 戶。要更新就按下面「📂 放入檔案」選新的清冊，備註不會動。` : '⚠ 還沒放代管清冊，現在只能選這個月名單上的戶。按下面「📂 放入檔案」選清冊，放一次就好。'}改完自動儲存。可以從 Excel 複製一塊貼進來；同一個包租代管管很多戶，複製那兩格再往下貼就好。</p>
+    <p class="hint">${bookAt() ? `代管清冊上次更新：${bookAt()}，${NOTES.bookInfo().c} 個社區、${NOTES.bookInfo().n} 戶。要更新就按下面「🏠 放入代管清冊」選新的，備註不會動。` : '⚠ 還沒放代管清冊，現在只能選這個月名單上的戶。按下面「🏠 放入代管清冊」，放一次就好。'}改完自動儲存。可以從 Excel 複製一塊貼進來；同一個包租代管管很多戶，複製那兩格再往下貼就好。</p>
     <div style="overflow-x:auto"><table class="log ntab"><thead><tr><th>物件地址</th>${NF.map(f => `<th>${f[2]}</th>`).join('')}<th></th></tr></thead><tbody id="nB"></tbody></table></div>`;
   const body = () => {
     const w = nq.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean), l = all.filter(n => (!nc || n.c === nc) && w.every(t => (n.a + ' ' + n.c + ' ' + NF.map(f => nVal(n, f)).join(' ')).toLowerCase().replace(/-/g, '').includes(t.replace(/-/g, ''))));
@@ -1816,13 +1823,13 @@ async function takeShared() {
   history.replaceState(null, '', location.pathname);
   try {
     const c = await caches.open('share-inbox'), r = await c.match('shared-file');
-    if (!r) return toast('沒有收到分享的檔案，請改用「📂 放入檔案」');
+    if (!r) return toast('沒有收到分享的檔案，請改用下面的「📂 放入催收表」');
     const name = decodeURIComponent(r.headers.get('x-name') || '分享的檔案.xlsx'), blob = await r.blob();
     await c.delete('shared-file');
     const noExt = !/\.xls[xm]?$/i.test(name); // LINE 分享時檔名會變成一串亂碼、沒有副檔名
     await loadFile(new File([blob], noExt ? '主表.xlsx' : name));
     if (noExt && S.srcName === '主表.xlsx' && S.title) { const src = await DB.get('kv', 'src'); const nm = S.title + '.xlsx'; if (src) { src.name = nm; await DB.set('kv', 'src', src); } S.srcName = nm; save(); }
-  } catch (e) { toast('讀不到分享的檔案，請改用「📂 放入檔案」'); }
+  } catch (e) { toast('讀不到分享的檔案，請改用下面的「📂 放入催收表」'); }
 }
 </script>
 <script>if (!BETA && location.protocol.startsWith("http") && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
