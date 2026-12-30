@@ -920,7 +920,7 @@ function render() {
   list.querySelectorAll('[data-nok]').forEach(x => x.onclick = () => { const o = S.roster[x.dataset.nok]; NOTES.tenantOk(o.addr, o.tenant); render(); toast('已確認，照用'); });
   list.querySelectorAll('[data-only]').forEach(x => x.onclick = () => { const v = x.dataset.only, back = query === v; query = back ? '' : v; $('q').value = query; if (!back) filter = 'all'; render(); saveUI(); }); // 他負責的每一戶，處理過的也列出來；再按一次回來
   list.querySelectorAll('[data-grp]').forEach(x => x.onclick = () => groupSheet(x.dataset.grp));
-  list.querySelectorAll('[data-house]').forEach(x => x.onclick = async () => { saveUI(); await saveNow(); location.href = (BETA ? 'log-beta/' : 'log/') + '#house=' + encodeURIComponent(NOTES.keyOf(x.dataset.house)); }); // 備註、案子、紀錄、催收放在同一頁
+  list.querySelectorAll('[data-house]').forEach(x => x.onclick = async () => { saveUI(); await saveNow(); location.href = (BETA ? 'people-beta.html' : 'people.html') + '#h=' + encodeURIComponent(NOTES.keyOf(x.dataset.house)); }); // 備註、案子、紀錄、催收放在同一頁
   bindPress(list, render);
   renderLog(); pendBar();
 }

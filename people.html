@@ -649,7 +649,8 @@ function bindTable() {
 
 
 /* ---- 畫面 ---- */
-function backs() { const s = st(), f = s.from[s.from.length - 1]; if (WIDE.matches && (!f || (!f.v && !f.ext)) && view.t !== 'all') return ''; return `<div class="backs"><button data-do="back">← 回${esc(f && f.v ? '「' + nameOf(f.v) + '」' : '找住戶')}</button>${s.from.length > 1 && !WIDE.matches ? '<button data-do="home">回首頁</button>' : ''}</div>`; }
+const extName = () => EXT === 'log' ? '回工作日誌' : '回送信登記';
+function backs() { const s = st(), f = s.from[s.from.length - 1]; if (s.ext && !f) return WIDE.matches ? '' : `<div class="backs"><button data-do="leave">← ${extName()}</button><button data-do="home">找別戶</button></div>`; /* 從送信登記那一戶直接進來的 */ if (WIDE.matches && (!f || (!f.v && !f.ext)) && view.t !== 'all') return ''; return `<div class="backs"><button data-do="back">← 回${esc(f && f.v ? '「' + nameOf(f.v) + '」' : '找住戶')}</button>${s.from.length > 1 && !WIDE.matches ? '<button data-do="home">回首頁</button>' : ''}</div>`; }
 function draw(foc) {
   loadLog(); FD = fv === NOTES.ver() ? FD : null; const A = $('app'), wide = WIDE.matches, L = A.querySelector('.L'), R = A.querySelector('.R'), yl = L ? L.scrollTop : 0, yr = R ? R.scrollTop : 0, yb = document.scrollingElement.scrollTop, ys = (document.querySelector('.sheet') || {}).scrollTop || 0, all = view && view.t === 'all';
   A.className = all ? 'all' : ''; const body = !view ? (wide ? '<div style="padding:16vh 10px;text-align:center"><h2>左邊找一戶或一個人</h2><p class="s">打開後，這裡可以打電話、加人、寫備註、記一筆。</p></div>' : '') : backs() + (view.t === 'h' ? house(view.k) : view.t === 'p' ? personV(view.k) : tableHTML());
@@ -657,7 +658,7 @@ function draw(foc) {
   $('ovs').innerHTML = sh ? `<div class="ov"><div class="sheet" role="dialog" aria-modal="true">${SHEET[sh.t](sh)}</div></div>` : ''; if (all) bindTable();
   if (A.querySelector('.L')) A.querySelector('.L').scrollTop = yl; if (A.querySelector('.R')) A.querySelector('.R').scrollTop = yr; if (!wide) document.scrollingElement.scrollTop = yb; if (sh) document.querySelector('.sheet').scrollTop = ys;
   if (foc && $(foc)) { $(foc).focus({ preventScroll: true }); try { $(foc).setSelectionRange(1e4, 1e4); } catch (e) {} }
-  $('bExt').hidden = !!view && !wide; $('bExt').textContent = EXT === 'log' ? '← 回工作日誌' : '← 回送信登記'; drawToast(); syncTxt();
+  $('bExt').hidden = !!view && !wide; $('bExt').textContent = '← ' + extName(); drawToast(); syncTxt();
 }
 function syncTxt() { const c = creds(), n = NOTES.dirty() + (J(OUT) || []).filter(x => !x.sent).length, e = NOTES.error(); $('syncTxt').textContent = !c ? '只存在這台' : navigator.onLine === false ? `沒有網路${n ? `，${n} 筆先存著` : ''}` : e ? '⚠ 同步不了：' + e : n ? `${n} 筆等著同步` : '已同步'; }
 // 正在打字或開著視窗就先不重畫，等他做完
@@ -666,7 +667,7 @@ NOTES.setup({ pc: !IS_PHONE, creds, changed: () => { syncTxt(); if (!busyUI()) d
 if (BETA) document.querySelector('h1').insertAdjacentHTML('beforeend', ' <span class="badge">試用版</span>');
 $('bExt').onclick = leave;
 history.scrollRestoration = 'manual';
-{ const s = history.state, m = location.hash.match(/^#h=(.+)$/); if (s && s.pp) { view = s.v; u.q = s.q || ''; u.c = s.c || ''; u.all = s.all; } else { if (m) try { view = { t: 'h', k: NOTES.keyOf(decodeURIComponent(m[1])) }; } catch (e) {} history.replaceState({ pp: 1, v: view, from: [], n: 0, y: 0 }, '', location.pathname); seen(view); } }
+{ const s = history.state, m = location.hash.match(/^#h=(.+)$/); if (s && s.pp) { view = s.v; u.q = s.q || ''; u.c = s.c || ''; u.all = s.all; } else { if (m) try { view = { t: 'h', k: NOTES.keyOf(decodeURIComponent(m[1])) }; } catch (e) {} history.replaceState({ pp: 1, v: view, from: [], n: 0, y: 0, ext: view ? 1 : 0 }, '', location.pathname); seen(view); } }
 const y0 = st().y; draw(); if (box()) box().scrollTop = y0 || 0; loadRos().then(() => { if (!busyUI()) { draw(); if (box() && y0) box().scrollTop = y0; } });
 WIDE.addEventListener('change', () => draw()); addEventListener('pagehide', keepY);
 const sync = () => { flush(); return NOTES.sync().then(syncTxt); }; sync(); setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 40000);
