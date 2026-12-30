@@ -340,13 +340,13 @@ function loadUI() {
   return v;
 }
 let saveT = null;
-function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 200); }
+function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 200); syncSoon(); }
 // 馬上存。要跳去電話／簡訊 App 前，手機可能來不及寫完資料庫，所以剛按的那幾筆先同步放一份在 JKEY，資料庫寫好才拿掉
 const JKEY = 'songxin-press' + SFX;
 let jSeq = 0;
 const readJ = () => { try { return JSON.parse(localStorage.getItem(JKEY) || '[]'); } catch (e) { return []; } };
 function saveNow() {
-  clearTimeout(saveT); saveT = null; const seq = jSeq;
+  clearTimeout(saveT); saveT = null; const seq = jSeq; syncSoon();
   return DB.set('kv', 'state', S).then(() => { if (DB.db && seq === jSeq) try { localStorage.removeItem(JKEY); } catch (e) {} }).catch(() => toast('⚠ 存檔失敗'));
 }
 const touchCfg = () => { S.cfgAt = Date.now(); save(); };
@@ -367,12 +367,12 @@ function delivered(key) {
   return its.length ? (its.every(ok) ? ok(its[0]) : null) : evOf(key).find(e => e.kind === S.primary && !isFail(e) && !needHow(e) && inRound(e));
 }
 // 這一輪的紀錄：放入名單之後才登記的（補登以前日期的也算）
-const inRound = e => Math.max(e.ts || 0, e.mt || 0) >= S.rosterAt;
+const inRound = e => e.pid ? e.pid === S.rosterAt : Math.max(e.ts || 0, e.mt || 0) >= S.rosterAt;
 // 自己維護的項目（延遲金）跨月份累計，不跟著每月名單重算
 const inRoundFor = (e, l) => (l && S.customItems.includes(itemType(l))) || inRound(e);
 const unsynced = () => S.events.filter(e => (e.mt || e.ts) > S.lastExport).length;
 function addEvent(key, kind, how, note, hasPhoto, extra) {
-  const e = Object.assign({ id: uid(), key, kind, how: how || '', note: note || '', ts: Date.now(), mt: Date.now(), device: DEVICE, hasPhoto: !!hasPhoto }, extra || {});
+  const e = Object.assign({ id: uid(), key, kind, how: how || '', note: note || '', ts: Date.now(), mt: Date.now(), device: DEVICE, hasPhoto: !!hasPhoto, pid: S.rosterAt }, extra || {});
   S.events.push(e); justDone.add(key); save(); render(); saveUI(); return e;
 }
 
@@ -444,6 +444,8 @@ function parseTransfer(sheets) {
   }
   return { roster, events, cols, conf, title: str(C['名單']), rosterAt: +str(C['名單時間戳']) || 0 };
 }
+// 另一台傳來的檔案，要不要連名單一起換：開了同步之後，名單只從電腦放入的催收表來
+const takeRoster = T => !Object.keys(S.roster).length || (!SY.url && T.rosterAt > S.rosterAt);
 async function loadFile(file) {
   let sheets;
   try { sheets = await readWorkbook(file); } catch (e) { return alert(e.message || e); }
@@ -453,16 +455,18 @@ async function loadFile(file) {
     // 原本的表＋隱藏紀錄：名單從表本身讀，紀錄從隱藏分頁讀
     const R = parseRoster(sheets.filter(s => !OUR_SHEETS.includes(s.name)));
     if (R) { T.roster = R.roster; T.cols = R.cols; T.title = T.title || R.title; }
-    if (T.rosterAt > S.rosterAt || !Object.keys(S.roster).length) { try { await DB.set('kv', 'src', { name: file.name, buf: await file.arrayBuffer(), at: T.rosterAt }); S.srcName = file.name; } catch (e) {} }
+    if (takeRoster(T)) { try { await DB.set('kv', 'src', { name: file.name, buf: await file.arrayBuffer(), at: T.rosterAt }); S.srcName = file.name; S.owner = T.rosterAt; S.rosterVer = Date.now(); } catch (e) {} }
   }
   if (T) {
+    if (SY.url && !takeRoster(T) && T.title !== S.title) return alert('同步開著的時候，換月請在電腦放入公司的催收表。\n這個檔案是別的月份，沒有併入。');
     let add = 0, upd = 0;
     for (const e of T.events) {
       const old = S.events.find(x => x.id === e.id);
       if (!old) { S.events.push(e); add++; }
       else if ((e.mt || 0) > (old.mt || 0)) { Object.assign(old, e); upd++; }
     }
-    if (T.rosterAt > S.rosterAt || !Object.keys(S.roster).length) { S.roster = T.roster; S.rosterAt = T.rosterAt || Date.now(); S.title = T.title || S.title; S.cols = T.cols; }
+    if (takeRoster(T)) { S.roster = T.roster; S.rosterAt = T.rosterAt || Date.now(); S.title = T.title || S.title; S.cols = T.cols; }
+    if (SY.url) stampPid();
     // 設定（動作、範本、稱呼、顯示欄位）：比較新的那台為準
     if (T.conf && (T.conf.cfgAt || 0) > (S.cfgAt || 0)) for (const k of ['actions', 'primary', 'templates', 'sal', 'show', 'tags', 'customItems', 'cfgAt']) if (T.conf[k] != null) S[k] = T.conf[k];
     applyTags(); save(); render();
@@ -471,9 +475,11 @@ async function loadFile(file) {
   const R = parseRoster(sheets);
   if (!R) return alert('看不出這是催收表或送信紀錄。\n催收表要有「物件地址」「承租人」「連絡電話」這幾欄。');
   const n = Object.keys(R.roster).length, owe = Object.values(R.roster).filter(o => o.amount > 0).length;
+  if (SY.url && IS_PHONE) return alert('同步開著的時候，催收表請在電腦放入，手機會自動收到名單。');
+  if (SY.url && Object.keys(S.roster).length && (R.title || file.name.replace(/\.\w+$/, '')) !== S.title) return monthSheet(R, file, n, owe);
   if (Object.keys(S.roster).length && !confirm(`換成這份新名單？\n${R.title || file.name}：共 ${n} 戶，其中 ${owe} 戶有欠款。\n\n之前的紀錄會保留在工作日誌裡。`)) return;
   const title = R.title || file.name.replace(/\.\w+$/, '');
-  S.roster = R.roster; if (!(title === S.title && S.rosterAt)) S.rosterAt = Date.now(); S.title = title; S.cols = R.cols; S.srcName = file.name; applyTags();
+  S.roster = R.roster; if (!(title === S.title && S.rosterAt)) S.rosterAt = Date.now(); S.title = title; S.cols = R.cols; S.srcName = file.name; S.owner = S.rosterAt; S.rosterVer = Date.now(); applyTags();
   // 原檔留在這台，之後「下載主表」時把紀錄寫回原本的欄位
   try { await DB.set('kv', 'src', { name: file.name, buf: await file.arrayBuffer(), at: S.rosterAt }); } catch (e) {}
   save(); filter = 'todo'; render();
@@ -514,7 +520,7 @@ function itemPicker(o, onChange, a) {
 const byFileOrder = (a, b) => (a.ord ?? 1e9) - (b.ord ?? 1e9) || collator.compare(shortAddr(a.addr), shortAddr(b.addr));
 // 編號：用表上的數字；不是單純數字（舊資料混到統計列）就用第幾筆
 const seqOf = o => { const n = o.extra && (o.extra['編號'] ?? o.extra['序號'] ?? o.extra['項次']); const f = n == null ? '' : String(n).split('／')[0].trim(); return /^\d+$/.test(f) ? f : o.ord; };
-const owes = o => o.amount > 0 || !!o.virtual || (o.items || []).some(l => S.customItems.includes(itemType(l)));
+const owes = o => o.amount > 0 || !!o.owe || !!o.virtual || (o.items || []).some(l => S.customItems.includes(itemType(l)));
 function applyTags() {
   for (const [k, o] of Object.entries(S.roster)) {
     if (o.virtual) { delete S.roster[k]; continue; }
@@ -562,11 +568,12 @@ function shownCols() {
 }
 function metaHTML(o) {
   const ex = o.extra || {};
-  const val = h => ex[h] != null && ex[h] !== '' ? ex[h] : (h === '承租人' ? o.tenant : h === '連絡電話' ? o.phones.join('、') : h === '合計' ? (o.amount || '') : h === '逾期天數' ? (o.overdue ?? '') : '');
+  const val = h => ex[h] != null && ex[h] !== '' ? ex[h] : (h === '承租人' ? o.tenant : h === '連絡電話' ? o.phones.join('、') : h === '合計' ? (o.amount || (o.owe ? '有欠款' : '')) : h === '逾期天數' ? (o.overdue ?? '') : '');
   return shownCols().map(h => {
     const v = val(h); if (v === '' || v == null) return '';
     if (h === '承租人') return `<span><b>${esc(v)}</b></span>`;
     if (h === '連絡電話') return `<span>📱 ${esc(String(v).replace(/\n/g, '、'))}</span>`;
+    if (v === '有欠款') return '<span class="money">有欠款</span>';
     if (h === '合計') return +v > 0 ? `<span class="money">欠 ${money(+v)}</span>` : '<span>已繳清</span>';
     if (h === '逾期天數') return `<span>逾期 ${esc(v)} 天</span>`;
     return `<span>${esc(h)}：${esc(fmtVal(h, v)).replace(/\n/g, '、')}</span>`;
@@ -595,12 +602,12 @@ function render() {
   const chips = document.querySelectorAll('#chips .chip');
   chips.forEach(x => x.classList.toggle('on', x.dataset.f === filter));
   const n = unsynced();
-  $('syncbar').innerHTML = !all.length ? '' : n
+  if (SY.url) syncBar(); else $('syncbar').innerHTML = !all.length ? '' : n
     ? `<div class="syncbar">⚠ 有 <b>${n}</b> 筆紀錄還沒傳到${IS_PHONE ? '電腦' : '手機'}。<span class="grow"></span><button class="small primary" onclick="exportFile()">📤 現在傳</button></div>`
     : ''; // 都傳出去了就不佔位置
   const list = $('list');
   if (!all.length) {
-    list.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>先放入名單</b>按右上角「📂 放入檔案」，選這個月的催收表（或合併表）Excel<br>（電腦上也可以直接把檔案拖進來）。<p class="hint">如果是另一台傳過來的「送信紀錄」檔案，一樣用「放入檔案」。</p>${IS_PHONE ? '<p class="hint">LINE 收到的檔案：在 LINE 點檔案 →「儲存」，再回來按「📂 放入檔案」，選單裡點「最近」就會在最上面。</p>' : ''}</div>`;
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1">${SY.url && IS_PHONE ? '<b>等電腦放入這個月的催收表</b>電腦放好之後，名單會自動出現在這裡。</div>' : `<b>先放入名單</b>按右上角「📂 放入檔案」，選這個月的催收表（或合併表）Excel<br>（電腦上也可以直接把檔案拖進來）。<p class="hint">如果是另一台傳過來的「送信紀錄」檔案，一樣用「放入檔案」。</p>${IS_PHONE ? '<p class="hint">LINE 收到的檔案：在 LINE 點檔案 →「儲存」，再回來按「📂 放入檔案」，選單裡點「最近」就會在最上面。</p>' : ''}</div>`}`;
     $('stat').textContent = ''; renderLog(); return;
   }
   const qs = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
@@ -624,7 +631,7 @@ function render() {
   list.innerHTML = shown.length ? shown.map(cardHTML).join('') : `<div class="empty" style="grid-column:1/-1">${qs.length ? '找不到符合的' : filter === 'todo' ? '🎉 都處理完了' : '沒有資料'}</div>`;
   list.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b.dataset.key));
   list.querySelectorAll('[data-del]').forEach(x => x.onclick = () => delEvent(x.dataset.del));
-  list.querySelectorAll('[data-cmore]').forEach(x => x.onclick = () => cardMore(S.roster[x.dataset.cmore]));
+  list.querySelectorAll('[data-cmore]').forEach(x => x.onclick = () => (LOOK() ? tagSheet : cardMore)(S.roster[x.dataset.cmore]));
   list.querySelectorAll('[data-ph]').forEach(x => x.onclick = ev => { ev.preventDefault(); showPhoto(x.dataset.ph); });
   bindPress(list, render);
   renderLog(); pendBar();
@@ -649,6 +656,7 @@ function cardHTML(o) {
   const smsA = A('sms'), callA = A('call');
   const n = seqOf(o);
   const st = owes(o) ? statusOf(o) : null;
+  const look = LOOK(); // 開了同步的電腦：只看、改、刪，不新增紀錄
   return `<div class="card ${done ? 'done' : st ? st.c : ''}">
     <div class="side">${n != null ? `<span class="num">${esc(String(n))}</span>` : ''}${st ? `<span class="st ${st.c}"><i></i>${esc(st.t)}</span>` : ''}</div>
     <div class="main">
@@ -656,15 +664,15 @@ function cardHTML(o) {
     <div class="meta">${metaHTML(o)}</div>
     ${its.length ? `<div class="items">${its.map(l => itemStatusHTML(o, l)).join('')}</div>` : ''}
     ${badges ? `<div class="badges">${badges}</div>` : ''}
-    <div class="acts2">
+    ${look ? `<div class="row"><button class="small" data-cmore="${esc(o.key)}">🏷 其他項目</button></div>` : `<div class="acts2">
       ${canDo(P, o) ? `<button class="${done ? '' : 'ok'}" data-act="${P.id}" data-key="${esc(o.key)}">${esc(P.icon)} ${done ? '再記' : esc(P.name)}</button>` : '<span></span>'}
       ${canDo(smsA, o) ? `<button data-act="sms" data-key="${esc(o.key)}" ${mob ? '' : 'disabled title="沒有手機號碼"'}>💬 簡訊</button>` : '<span></span>'}
       ${canDo(callA, o) ? `<button data-act="call" data-key="${esc(o.key)}" ${o.phones.length ? '' : 'disabled'}>📞 電話</button>` : '<span></span>'}
       <button data-cmore="${esc(o.key)}" aria-label="更多">⋯</button>
-    </div>
+    </div>`}
     ${evs.filter(e => needHow(e) || (lastPress && lastPress.ids.includes(e.id) && !e.how)).map(e => pressRow(e)).join('')}
     ${o.virtual ? '<div class="hint">（這個月的合併表沒有這一戶，是自己標的項目）</div>' : ''}
-    ${evs.length ? `<details><summary class="more">紀錄 ${evs.length} 筆</summary><div class="hist">${evs.map(e => `<div>${fmtTime(e.ts)}　${esc(A(e.kind).name)}${(e.items || []).length && its.length > 1 ? `（${esc(e.items.join('、'))}）` : ''}${howTxt(e) ? '：' + esc(howTxt(e)) : ''}${e.note ? '　' + esc(e.note) : ''}${e.hasPhoto ? ` <a href="#" data-ph="${e.id}">📷</a>` : ''}${A(e.kind).type === 'call' ? `<span class="ed" data-edit="${e.id}">改</span>` : ''}<span class="x" data-del="${e.id}" title="刪除這筆">✕</span></div>`).join('')}</div></details>` : ''}
+    ${evs.length ? `<details><summary class="more">紀錄 ${evs.length} 筆</summary><div class="hist">${evs.map(e => `<div>${fmtTime(e.ts)}　${esc(A(e.kind).name)}${(e.items || []).length && its.length > 1 ? `（${esc(e.items.join('、'))}）` : ''}${howTxt(e) ? '：' + esc(howTxt(e)) : ''}${e.note ? '　' + esc(e.note) : ''}${e.hasPhoto ? ` <a href="#" data-ph="${e.id}">📷</a>` : ''}<span class="ed" data-edit="${e.id}">改</span><span class="x" data-del="${e.id}" title="刪除這筆">✕</span></div>`).join('')}</div></details>` : ''}
     </div>
   </div>`;
 }
@@ -699,8 +707,9 @@ function renderLog() {
   const evs = liveEvents().sort((a, b) => b.ts - a.ts);
   $('logStat').textContent = `共 ${evs.length} 筆紀錄`;
   $('logTable').innerHTML = `<tr><th>時間</th><th>地址</th><th>承租人</th><th>動作</th><th>結果</th><th>備註</th><th>寫回主表</th><th>裝置</th><th></th></tr>` +
-    (evs.map(e => { const o = S.roster[e.key] || {}, w = noteLine(e); return `<tr><td>${fmtTime(e.ts)}</td><td>${esc(shortAddr(o.addr || e.key))}</td><td>${esc(o.tenant || '')}</td><td>${esc(A(e.kind).name)}${(e.items || []).length ? `<br><span class="hint">${esc(e.items.join('、'))}</span>` : ''}</td><td${isFail(e) ? ' style="color:var(--danger)"' : ''}>${esc(howTxt(e))}</td><td>${esc(e.note)}${e.hasPhoto ? ` <a href="#" data-ph="${e.id}">📷</a>` : ''}</td><td class="hint">${w ? `${esc(w.col)}：${esc(w.text)}` : ''}</td><td>${esc(e.device)}</td><td><span class="x" style="color:var(--danger);cursor:pointer" data-del="${e.id}">✕</span></td></tr>`; }).join('') || '<tr><td colspan="9" class="hint">還沒有紀錄</td></tr>');
+    (evs.map(e => { const o = S.roster[e.key] || {}, w = noteLine(e); return `<tr><td>${fmtTime(e.ts)}</td><td>${esc(shortAddr(o.addr || e.key))}</td><td>${esc(o.tenant || '')}</td><td>${esc(A(e.kind).name)}${(e.items || []).length ? `<br><span class="hint">${esc(e.items.join('、'))}</span>` : ''}</td><td${isFail(e) ? ' style="color:var(--danger)"' : ''}>${esc(howTxt(e))}</td><td>${esc(e.note)}${e.hasPhoto ? ` <a href="#" data-ph="${e.id}">📷</a>` : ''}</td><td class="hint">${w ? `${esc(w.col)}：${esc(w.text)}` : ''}</td><td>${esc(e.device)}</td><td style="white-space:nowrap"><button class="small" data-edit="${e.id}">改</button> <span class="x" style="color:var(--danger);cursor:pointer" data-del="${e.id}">✕</span></td></tr>`; }).join('') || '<tr><td colspan="9" class="hint">還沒有紀錄</td></tr>');
   $('logTable').querySelectorAll('[data-del]').forEach(x => x.onclick = () => delEvent(x.dataset.del));
+  $('logTable').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => callResult(S.events.find(x => x.id === b.dataset.edit)));
   $('logTable').querySelectorAll('[data-ph]').forEach(x => x.onclick = ev => { ev.preventDefault(); showPhoto(x.dataset.ph); });
   $('bMaster').classList.toggle('hidden', !S.srcName);
 }
@@ -809,7 +818,7 @@ function fillTmpl(text, o, units, opt) {
   const join = arr => [...new Set(arr)].join('、');
   return text.replace(/\{稱呼\}/g, opt.sal).replace(/\{承租人\}/g, o.tenant || '').replace(/\{社區\}/g, base.replace(/\(.*?\)|（.*?）/g, ''))
     .replace(/\{門牌\}/g, join(us.map(u => doorOf(u.addr)))).replace(/\{地址\}/g, join(us.map(u => shortAddr(u.addr))))
-    .replace(/\{戶數\}/g, `${NUM[us.length] || us.length}戶`).replace(/\{欠繳\}/g, opt.owed).replace(/\{欠款\}/g, money(us.reduce((s, u) => s + (u.amount || 0), 0)))
+    .replace(/\{戶數\}/g, `${NUM[us.length] || us.length}戶`).replace(/\{欠繳\}/g, opt.owed).replace(/\{欠款\}/g, us.some(u => u.owe && !u.amount) ? '（金額請自己填）' : money(us.reduce((s, u) => s + (u.amount || 0), 0)))
     .replace(/\{日期\}/g, fmtMD(new Date()));
 }
 function smsSheet(o) {
@@ -905,24 +914,24 @@ function bindPress(box, after) {
   });
 }
 // 還沒填結果的電話，一次填完。next：填完（或不填）要接著做的事，例如下載主表
-function unfilledSheet(next) {
+function unfilledSheet(next, goTxt = '不填了，直接下載', noTxt = '先不下載') {
   const l = unfilled();
   if (!l.length) { closeSheet(); if (next) next(); return; }
   openSheet(`<h3>📞 還有 ${l.length} 通電話沒填結果</h3>${next ? `<p class="hint">沒填的會寫成「${esc((noteLine(l[0]) || { text: fmtMD(new Date(l[0].ts)) + '電話' }).text)}」，只有日期。</p>` : ''}
     ${l.map(e => pressRow(e, who(S.roster[e.key]))).join('')}
-    <div class="row" style="margin-top:12px"><span class="grow"></span><button onclick="closeSheet()">${next ? '先不下載' : '關閉'}</button>${next ? '<button class="primary" id="ufGo">不填了，直接下載</button>' : ''}</div>`);
-  bindPress($('sheetBox'), () => unfilledSheet(next));
+    <div class="row" style="margin-top:12px"><span class="grow"></span><button onclick="closeSheet()">${next ? noTxt : '關閉'}</button>${next ? '<button class="primary" id="ufGo">' + goTxt + '</button>' : ''}</div>`);
+  bindPress($('sheetBox'), () => unfilledSheet(next, goTxt, noTxt));
   if (next) $('ufGo').onclick = () => { closeSheet(); next(); };
 }
-// 電話結果＋備註＋日期。e：已經有的那一筆；沒有就是補記一通（fresh：哪一戶、哪幾項）
+// 電話結果＋備註＋日期，也用來改任何一筆紀錄。e：已經有的那一筆；沒有就是補記一通電話（fresh：哪一戶、哪幾項）
 function callResult(e, fresh) {
   const key = e ? e.key : fresh.key, kind = e ? e.kind : 'call', o = S.roster[key] || { addr: key }, a = A(kind);
   const isoOf = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const day0 = e ? isoOf(e.ts) : todayISO(); let how = e ? e.how : '';
-  openSheet(`<h3>📞 電話結果</h3><div class="hint">${who(o)}</div>
+  openSheet(`<h3>${esc(a.icon)} ${a.type === 'call' ? '電話結果' : '改這筆' + esc(a.name)}</h3><div class="hint">${who(o)}</div>
     <div class="opts">${[...a.results, ...a.fails].map(x => `<button data-how="${esc(x)}" class="${x === how ? 'sel' : ''}">${esc(x)}</button>`).join('')}</div>
-    ${quickHTML(a).replace('這封是哪一份通知？（點一下帶入，也可以自己打）', '對方說了什麼？（點一下帶入，也可以自己打）')}
-    <textarea id="cNote" rows="2" placeholder="對方說了什麼（可不填）。鍵盤上的🎤可以用講的">${esc(e ? e.note : '')}</textarea>
+    ${a.type === 'call' ? quickHTML(a).replace('這封是哪一份通知？（點一下帶入，也可以自己打）', '對方說了什麼？（點一下帶入，也可以自己打）') : quickHTML(a)}
+    <textarea id="cNote" rows="2" placeholder="${a.type === 'call' ? '對方說了什麼' : '補充說明'}（可不填）。鍵盤上的🎤可以用講的">${esc(e ? e.note : '')}</textarea>
     <div class="row" style="margin-top:8px"><span class="hint">哪一天：</span><input type="date" id="cDate" value="${day0}" style="width:auto;padding:6px 10px"></div>
     <div class="hint" id="cPrev" style="margin-top:6px"></div>
     <div class="row" style="margin-top:10px"><span class="grow"></span><button onclick="closeSheet()">取消</button><button class="primary" id="cSave">儲存</button></div>`);
@@ -938,7 +947,7 @@ function callResult(e, fresh) {
     closeSheet(); toast(`已記錄：${a.name} ${howTxt({ kind, how })}${v.note ? '，' + v.note : ''}`);
   };
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (saveT) saveNow(); saveUI(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (saveT) saveNow(); saveUI(); if (hasDirty()) syncNow(); } else syncNow(); });
 window.addEventListener('pagehide', saveUI);
 let scrollT = 0; window.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(saveUI, 250); }, { passive: true });
 
@@ -946,12 +955,12 @@ let scrollT = 0; window.addEventListener('scroll', () => { clearTimeout(scrollT)
 // 一筆紀錄要寫回哪一欄、寫什麼字
 // 每個動作都寫進主表：先找這個動作對應的欄位，找不到就寫進備註類的欄位
 const NOTE_COLS = ['催款備註', '備註', '註記'];
-function colOf(a) {
-  const cols = S.cols || [], d = DEFAULT_ACTIONS.find(x => x.id === a.id);
+function colOf(a, X = S) {
+  const cols = X.cols || [], d = DEFAULT_ACTIONS.find(x => x.id === a.id);
   return [...(d ? d.col : []), ...(a.col || []), ...NOTE_COLS].find(c => cols.includes(c)) || null;
 }
-function noteLine(e) {
-  const a = A(e.kind), col = colOf(a);
+function noteLine(e, X = S) {
+  const a = A(e.kind), col = colOf(a, X);
   if (!col || !a.fmt) return null;
   const note = str(e.note);
   const text = a.fmt.replace(/\{日期\}/g, fmtMD(new Date(e.ts))).replace(/\{結果\}/g, e.how || '').replace(/\{，備註\}/g, note ? '，' + note : '').replace(/\{（備註）\}/g, note ? '（' + note + '）' : '').replace(/\{備註\}/g, note).replace(/\{動作\}/g, a.name).trim().replace(/^(\d{1,2}\/\d{1,2})(?=\d{1,2}\/\d{1,2})/, ''); // 備註自己寫了日期就不要重複
@@ -959,8 +968,9 @@ function noteLine(e) {
   return text ? { col, text: text + failNote } : null;
 }
 // 用原本那份 Excel：紀錄寫回原欄位，再藏兩個隱藏分頁放紀錄和設定（外觀跟原檔一模一樣）
-async function buildMaster() {
-  const src = await DB.get('kv', 'src');
+// X：不給就是這個月；給 PREV 就是上個月（補晚到的紀錄）
+async function buildMaster(X = S) {
+  const src = X === S ? await DB.get('kv', 'src') : X.src, inX = X === S ? inRound : () => true;
   if (!src || !src.buf) return null;
   const file = new File([src.buf], src.name);
   const allSheets = await readWorkbook(file), hadOurs = allSheets.some(s => OUR_SHEETS.includes(s.name));
@@ -987,10 +997,10 @@ async function buildMaster() {
     if (!rows.length && (e.items || []).length && e.items.every(l => S.customItems.includes(itemType(l)))) return []; // 自己加的項目（例如延遲金）不寫進公司的表
     return (rows.length ? rows : [m._first]).map(r => { const id = r + '|' + h.map[w.col]; return want[id] = want[id] || { r, c: h.map[w.col], lines: [], stale: {}, keep: {} }; });
   };
-  for (const e of liveEvents().filter(e => inRound(e)).sort((a, b) => a.ts - b.ts)) { const w = noteLine(e); cellsOf(e, w).forEach(c => c.lines.push(w.text)); }
+  for (const e of X.events.filter(e => !e.deleted && inX(e)).sort((a, b) => a.ts - b.ts)) { const w = noteLine(e, X); cellsOf(e, w).forEach(c => c.lines.push(w.text)); }
   // 這份表如果是我們之前匯出的，裡面可能有當時還沒補結果的「12/30電話」；現在補了結果或取消了，就把那一行換掉
-  if (hadOurs) for (const e of S.events.filter(e => inRound(e) && ['call', 'sms'].includes(A(e.kind).type))) {
-    const b = noteLine({ ...e, how: '', note: '' }), w = noteLine(e);
+  if (hadOurs) for (const e of X.events.filter(e => inX(e) && ['call', 'sms'].includes(A(e.kind).type))) {
+    const b = noteLine({ ...e, how: '', note: '' }, X), w = noteLine(e, X);
     cellsOf(e, b).forEach(c => { const m = !e.deleted && w.text === b.text ? c.keep : c.stale; m[b.text] = (m[b.text] || 0) + 1; });
   }
   const zip = await JSZip.loadAsync(src.buf);
@@ -1028,7 +1038,7 @@ async function buildMaster() {
     n += add.length; cells++;
   }
   zip.file(target, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, ''));
-  await putHiddenSheets(zip, dataSheets());
+  await putHiddenSheets(zip, dataSheets(X));
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   return { blob, name: src.name.replace(/\.\w+$/, '').replace(/_已登記\d{4}(-\d{4})?$/, ''), n, cells };
 }
@@ -1037,17 +1047,18 @@ async function exportMaster() {
   if (!M) return alert('這台沒有原本的催收表，請在放入催收表的那台下載。');
   const d = new Date();
   download(M.blob, `${M.name}_已登記${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`);
+  S.lastMaster = Date.now(); save();
   toast(M.n ? `已把 ${M.n} 筆紀錄寫回主表` : '紀錄都已經在主表裡了');
 }
 // 隱藏分頁：放紀錄和設定，讓另一台放進來時讀得到
 const OUR_SHEETS = ['_送信紀錄', '_送信設定'];
-function dataSheets() {
-  const evs = S.events.slice().sort((a, b) => a.ts - b.ts);
+function dataSheets(X = S) {
+  const evs = X.events.slice().sort((a, b) => a.ts - b.ts);
   const conf = { actions: S.actions, primary: S.primary, templates: S.templates, sal: S.sal, show: S.show, tags: S.tags, customItems: S.customItems, cfgAt: S.cfgAt };
   return [
     { name: '_送信紀錄', rows: [['時間', '物件地址', '承租人', '動作', '結果', '備註', '寫回主表', '照片', '裝置', '已刪除', '紀錄編號', '時間戳', '修改戳', '動作代號', '項目'],
-      ...evs.map(e => { const o = S.roster[e.key] || {}, w = noteLine(e); return [fmtTime(e.ts), o.addr || e.key, o.tenant || '', A(e.kind).name, e.how, e.note, w ? `${w.col}：${w.text}` : '', e.hasPhoto ? '有' : '', e.device, e.deleted ? '是' : '', e.id, String(e.ts), String(e.mt || e.ts), e.kind, (e.items || []).join('、')]; })] },
-    { name: '_送信設定', rows: [['名單', S.title], ['名單時間戳', String(S.rosterAt)], ['匯出時間', fmtTime(Date.now())], ['匯出裝置', DEVICE], ['設定JSON', JSON.stringify(conf)]] }
+      ...evs.map(e => { const o = X.roster[e.key] || {}, w = noteLine(e, X); return [fmtTime(e.ts), o.addr || e.key, o.tenant || '', A(e.kind).name, e.how, e.note, w ? `${w.col}：${w.text}` : '', e.hasPhoto ? '有' : '', e.device, e.deleted ? '是' : '', e.id, String(e.ts), String(e.mt || e.ts), e.kind, (e.items || []).join('、')]; })] },
+    { name: '_送信設定', rows: [['名單', X.title], ['名單時間戳', String(X.rosterAt)], ['匯出時間', fmtTime(Date.now())], ['匯出裝置', DEVICE], ['設定JSON', JSON.stringify(conf)]] }
   ];
 }
 async function putHiddenSheets(zip, list) {
@@ -1263,6 +1274,7 @@ function actEditSheet(a) {
 $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
     <button id="mTools">🧰 其他工具（工作日誌、他項提報單…）</button>
+    <button id="mSync">☁ 手機電腦同步${SY.url ? '（已開）' : ''}</button>
     <button id="mToday">📋 今天的工作日誌（貼到 LINE／日曆）</button>
     <button id="mTmpl">💬 簡訊範本</button>
     <button id="mAct">⚙ 按鈕選項設定</button>
@@ -1275,6 +1287,7 @@ $('bMenu').onclick = () => openSheet(`<h3>設定</h3>
   </div>`) ?? bindMenu();
 function bindMenu() {
   $('mTools').onclick = () => openSheet(`<h3>🧰 其他工具</h3><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><a href="log/" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📝</span><span><b>工作日誌</b><br><span style="font-size:14px;color:#66706a">每天做的事、案子清單、上日曆</span></span></a><a href="other.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">📄</span><span><b>他項提報單</b><br><span style="font-size:14px;color:#66706a">電腦用：每個月的提報單和照片</span></span></a><a href="merge.html" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🧩</span><span><b>催收合併工具</b><br><span style="font-size:14px;color:#66706a">電腦用：租金、管理費催收表合併</span></span></a><a href="./" style="display:flex;align-items:center;gap:12px;border:1px solid #d9ddd5;border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none;font-size:17px"><span style="font-size:28px;width:38px;text-align:center">🏠</span><span><b>全部工具的首頁</b><br><span style="font-size:14px;color:#66706a">要加到手機桌面的說明也在這裡</span></span></a><button onclick="closeSheet()">關閉</button></div>`);
+  $('mSync').onclick = syncSheet;
   $('mToday').onclick = todaySheet;
   $('mTmpl').onclick = tmplListSheet;
   $('mAct').onclick = actListSheet;
@@ -1289,7 +1302,7 @@ function bindMenu() {
       <li><b>做完</b>：手機「📤 傳到另一台」→ LINE 傳回電腦 → 電腦「📂 放入檔案」</li>
       <li><b>寫回主表</b>：電腦上「工作日誌」→「📥 下載主表」，紀錄會寫進原本催收表的「簡訊提醒」「電話聯繫」「貼單通知」「備註」欄</li>
     </ol>
-    <p class="hint">資料只存在這台電腦／手機的瀏覽器裡，不會上傳到任何地方。照片只存在拍照的那台手機。</p>
+    <p class="hint">${SY.url ? '同步開著：名單（不含金額）和紀錄會存在你自己的 Google 試算表。' : '資料只存在這台電腦／手機的瀏覽器裡，不會上傳到任何地方。'}照片只存在拍照的那台手機。</p>
     <div class="row"><span class="grow"></span><button onclick="closeSheet()">關閉</button></div>`);
   $('mWipe').onclick = () => wipeSheet();
 }
@@ -1297,7 +1310,7 @@ function bindMenu() {
 function wipeSheet() {
   const n = unsynced();
   openSheet(`<h3>🗑 清空這台的所有資料</h3>
-    <p>名單、${liveEvents().length} 筆紀錄、照片、範本和設定都會回到最初，<b>沒辦法復原</b>。</p>
+    <p>名單、${liveEvents().length} 筆紀錄、照片、範本和設定都會回到最初，<b>沒辦法復原</b>。${SY.url ? '這台會停止同步，雲端和另一台的資料不會動。' : ''}</p>
     ${n ? `<div class="syncbar">⚠ 有 <b>${n}</b> 筆紀錄還沒傳出去。<span class="grow"></span><button class="small primary" id="wBak">📤 先備份</button></div>` : '<p class="hint">✓ 紀錄都已經傳出去了。</p>'}
     <button id="wHold" class="danger" style="width:100%;padding:16px;font-size:17px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none"><span id="wBar" style="position:absolute;left:0;top:0;bottom:0;width:0;background:var(--danger-soft)"></span><span style="position:relative">按住這裡 3 秒清空</span></button>
     <div class="row" style="margin-top:8px"><span class="hint">放開就會取消。</span><span class="grow"></span><button onclick="closeSheet()">不清空</button></div>`);
@@ -1307,12 +1320,218 @@ function wipeSheet() {
   const tick = async () => {
     const p = Math.min(1, (Date.now() - t0) / 3000); bar.style.width = (p * 100) + '%';
     if (p < 1) { raf = requestAnimationFrame(tick); return; }
-    t0 = 0; S = blankState(); lastPress = null; try { localStorage.removeItem(JKEY); } catch (e) {} justDone.clear(); saveUI();
+    t0 = 0; S = blankState(); setSY('', ''); PREV = null; await DB.set('kv', 'prev', null); lastPress = null; try { localStorage.removeItem(JKEY); } catch (e) {} justDone.clear(); saveUI();
     await DB.set('kv', 'state', S); await DB.set('kv', 'src', null); await DB.clear('photos'); closeSheet(); render(); toast('已清空');
   };
   btn.addEventListener('pointerdown', e => { e.preventDefault(); t0 = Date.now(); raf = requestAnimationFrame(tick); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => { if (t0) { stop(); toast('沒有清空（要按住 3 秒）'); } }));
   btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ============ 雲端同步：跟工作日誌同一份 Google 試算表、同一組密碼 ============ */
+// 名單只從電腦放入的催收表來（不含金額）；紀錄兩邊都能改，同一筆以最後改的為準。
+// 每筆紀錄有 pid＝屬於哪個月的名單，換月後才傳上來的只會回到原本那個月，不會混進新月份。
+// e.sy＝雲端已經收到的修改時間；跟 e.mt 不一樣就是還沒傳完，換月也不會清掉。
+const SYKEY = 'songxin-sync' + SFX, SPACE = 'send' + SFX;
+var SY = { url: '', key: '' };
+try { SY = Object.assign(SY, JSON.parse(localStorage.getItem(SYKEY) || '{}')); } catch (e) {}
+function setSY(url, key) { SY = { url, key }; try { localStorage.setItem(SYKEY, JSON.stringify(SY)); } catch (e) {} }
+const LOOK = () => !IS_PHONE && !!SY.url;
+var PREV = null; // 上個月（只在電腦）：{ rosterAt, title, cols, roster, events, src, late:[晚到還沒寫回的紀錄編號] }
+const isOwner = () => !!S.owner && S.owner === S.rosterAt;
+const evDirty = e => !!e.pid && (e.mt || e.ts) !== e.sy;
+const cfgDirty = () => (S.cfgAt || 0) > ((S.cloud || {}).cfg || 0);
+const hasDirty = () => !!SY.url && (S.events.some(evDirty) || cfgDirty() || (isOwner() && (S.cloud || {}).sent !== S.rosterVer));
+// 開同步以前就有的紀錄：這一輪的補上月份
+function stampPid() { S.events.forEach(e => { if (!e.pid && inRound(e)) e.pid = S.rosterAt; }); }
+let syncing = false, syncAgain = false, syncT = 0, syncErr = '';
+function syncSoon() { if (!SY.url || !hasDirty()) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 1500); }
+async function callSync(op, body, at = SY) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+  const txt = JSON.stringify({ key: at.key, space: SPACE, dev: IS_PHONE ? 'phone' : 'pc', op, ...body });
+  try {
+    const j = await (await fetch(at.url, { method: 'POST', body: txt, redirect: 'follow', signal: ctl.signal, keepalive: txt.length < 15000 })).json();
+    if (!j.ok) throw new Error(j.err || '雲端回傳錯誤');
+    if (!(j.v >= 2) || j.space !== SPACE) throw new Error('雲端程式還是舊版，請先更新');
+    return j;
+  } finally { clearTimeout(t); }
+}
+const confNow = () => ({ actions: S.actions, primary: S.primary, templates: S.templates, sal: S.sal, show: S.show, tags: S.tags, customItems: S.customItems, cfgAt: S.cfgAt });
+const rosterRecs = () => Object.values(S.roster).filter(o => !o.virtual).map(o => ({ k: `r:${S.rosterAt}:${o.key}`, updatedAt: S.rosterVer,
+  data: { key: o.key, addr: o.addr, ord: o.ord, no: String(seqOf(o) ?? ''), tenant: o.tenant, phones: o.phones, base: o.base, items: o.baseItems || o.items || [], owe: o.amount > 0 },
+  view: { row: ['', o.addr, o.tenant, '名單', o.amount > 0 ? '有欠款' : '', ''] } }));
+const evRec = e => { const { sy, ...d } = e, o = S.roster[e.key] || {}; return { k: `v:${e.pid}:${e.id}`, updatedAt: e.mt || e.ts, data: { ...d, pt: e.pid === S.rosterAt ? S.title : '' },
+  view: { row: e.deleted ? ['', '', '', '', '', '已刪除'] : [fmtTime(e.ts), o.addr || e.key, o.tenant || '', A(e.kind).name, howTxt(e), e.note || ''] } }; };
+function setPrev(p) { PREV = p; return DB.set('kv', 'prev', p); }
+// 收到一筆紀錄。回傳有沒有改到這台的資料
+function takeEv(d) {
+  if (!d || !d.id) return false;
+  const { pt, ...e } = d, mt = e.mt || e.ts, old = S.events.find(x => x.id === e.id);
+  if (old) { // 月份編號以這台為準
+    if (mt < (old.mt || old.ts)) return false;
+    const pid = old.pid || e.pid, same = mt === (old.mt || old.ts); Object.assign(old, e, { pid }); if (pid === e.pid) old.sy = mt; return !same;
+  }
+  if (e.pid === S.rosterAt) { S.events.push({ ...e, sy: mt }); return true; }
+  if (!isOwner()) return false;
+  if (pt && pt === S.title) { S.events.push({ ...e, pid: S.rosterAt }); return true; } // 同一個月，但這台重新放過名單
+  if (PREV && e.pid === PREV.rosterAt) { // 換月後才傳上來的：回到上個月，等他重新下載
+    const p = PREV.events.find(x => x.id === e.id);
+    if (p && mt <= (p.mt || p.ts)) return false;
+    if (p) Object.assign(p, e); else PREV.events.push(e);
+    if (!PREV.late.includes(e.id)) PREV.late.push(e.id);
+    setPrev(PREV); return true;
+  }
+  return false;
+}
+async function takePull(res) {
+  let changed = false; const C = S.cloud || (S.cloud = {}), P = res.period;
+  if (P && P.id !== S.rosterAt && (!isOwner() || P.id > S.rosterAt)) { // 電腦換了新的名單
+    stampPid();
+    const mine = S.events.filter(e => e.pid === S.rosterAt);
+    if (P.title === S.title) mine.forEach(e => { e.pid = P.id; delete e.sy; }); // 同一個月的名單，紀錄接過去
+    else if (!C.joined && mine.length) await exportFile(false); // 第一次開同步，但這台放的是別的月份：先存一份檔案，免得不見
+    S.roster = {}; S.rosterAt = P.id; S.title = P.title; S.cols = P.cols || []; S.owner = 0; S.srcName = ''; justDone.clear(); changed = true;
+  }
+  if (P) C.joined = 1;
+  for (const r of res.records || []) {
+    if (r.kind === 'roster') {
+      if (isOwner() || r.k.split(':')[1] !== String(S.rosterAt)) continue;
+      changed = true;
+      if (r.deleted) { delete S.roster[r.id.replace(/^\d+:/, '')]; continue; }
+      const d = r.data; if (!d) continue;
+      S.roster[d.key] = { key: d.key, addr: d.addr, ord: d.ord, tenant: d.tenant || '', phones: d.phones || [], base: d.base || '', items: d.items.slice(), baseItems: d.items.slice(), amount: 0, owe: !!d.owe, overdue: null, extra: d.no ? { 編號: d.no } : {} };
+    } else if (r.kind === 'event') { if (takeEv(r.data)) changed = true; }
+    else if (r.kind === 'conf' && r.data && (r.data.cfgAt || 0) > (S.cfgAt || 0)) {
+      for (const k of ['actions', 'primary', 'templates', 'sal', 'show', 'tags', 'customItems', 'cfgAt']) if (r.data[k] != null) S[k] = r.data[k];
+      C.cfg = S.cfgAt; changed = true;
+    }
+  }
+  C.rev = res.rev; C.seen = res.seen || {};
+  if (changed) applyTags();
+  return changed;
+}
+async function syncNow() {
+  if (!SY.url) return false;
+  if (syncing) { syncAgain = true; return false; }
+  syncing = true; clearTimeout(syncT); syncBar();
+  let changed = false, ok = false; const C = S.cloud || (S.cloud = {}), S0 = S;
+  try {
+    let res = await callSync('pull', { since: C.rev || 0 }); // 先讀：順便確認雲端程式是新版，才會寫東西上去
+    if (S !== S0) throw new Error('資料已清空');
+    if (isOwner() && C.sent !== S.rosterVer && !(res.period && res.period.id > S.rosterAt)) {
+      const ver = S.rosterVer, r = await callSync('period', { period: { id: S.rosterAt, title: S.title, cols: S.cols }, records: rosterRecs(), since: C.rev || 0 });
+      if (!r.stale) { C.sent = ver; (r.left || []).forEach(x => { if (takeEv(x.data)) changed = true; }); }
+      res = await callSync('pull', { since: C.rev || 0 });
+    }
+    if (await takePull(res)) changed = true;
+    if (res.period) { // 還沒有任何名單時先不傳，等電腦放入
+      const list = S.events.filter(evDirty);
+      for (let i = 0; i < list.length || (i === 0 && cfgDirty()); i += 150) {
+        const part = list.slice(i, i + 150), sent = part.map(e => e.mt || e.ts), cfg = i === 0 && cfgDirty() ? S.cfgAt : 0;
+        const recs = part.map(evRec); if (cfg) recs.push({ k: 'conf', updatedAt: cfg, data: confNow(), view: { row: ['', '', '', '設定', '', ''] } });
+        const r = await callSync('push', { records: recs });
+        part.forEach((e, j) => { if ((e.mt || e.ts) === sent[j]) e.sy = sent[j]; });
+        if (cfg) C.cfg = cfg;
+        const nw = r.newer || []; if (nw.length && await takePull({ ...r, records: nw, rev: C.rev })) changed = true;
+      }
+      const n = S.events.length; S.events = S.events.filter(e => !e.pid || e.pid === S.rosterAt || evDirty(e)); // 舊月份、雲端也收到了的
+      if (S.events.length !== n) changed = true;
+    }
+    C.last = Date.now(); syncErr = ''; ok = true;
+  } catch (e) { syncErr = e.name === 'AbortError' ? '雲端太久沒回應' : navigator.onLine === false || /fetch|network|load failed/i.test(e.message) ? '沒有網路，連上後會自動傳' : e.message || String(e); }
+  syncing = false;
+  if (S === S0 && (ok || changed)) await saveNow(); // 名單、紀錄和「讀到哪裡」存在一起，不會只存一半
+  if (changed) render(); else syncBar();
+  if (syncAgain) { syncAgain = false; syncSoon(); }
+  return ok;
+}
+const seenTxt = t => t ? fmtTime(t).replace(/^\d{4}\//, '') : '還沒同步過';
+function syncBar() {
+  const el = $('syncbar'); if (!el || !SY.url) return;
+  const C = S.cloud || {}, n = S.events.filter(evDirty).length;
+  const t = syncErr ? `⚠ ${esc(syncErr)}${n ? `（還有 <b>${n}</b> 筆沒傳）` : ''}` : n ? `☁ 還有 <b>${n}</b> 筆等著傳` : C.last ? `☁ 已同步 ${seenTxt(C.last)}` : '☁ 同步中…';
+  const late = PREV && isOwner() ? PREV.late.length : 0;
+  el.innerHTML = `<div class="syncbar ${syncErr ? '' : 'clean'}"><span>${t}${LOOK() && C.seen ? `｜手機上次同步 ${seenTxt(C.seen.phone)}` : ''}</span><span class="grow"></span><button class="small" id="sbNow">立即同步</button></div>`
+    + (late ? `<div class="syncbar">📮 上個月（${esc(PREV.title)}）有 <b>${late}</b> 筆晚到的紀錄<span class="grow"></span><button class="small primary" id="sbLate">重新下載上個月的主表</button></div>` : '');
+  $('sbNow').onclick = async () => { if (await syncNow()) toast('已同步'); };
+  if (late) $('sbLate').onclick = lateMaster;
+}
+async function lateMaster() {
+  const ids = PREV.late.slice(), M = await buildMaster(PREV); if (!M) return alert('找不到上個月的原檔。');
+  download(M.blob, `${M.name}_已登記_補晚到.xlsx`);
+  PREV.late = PREV.late.filter(x => !ids.includes(x)); await setPrev(PREV); syncBar(); toast(`上個月的主表已經補上 ${ids.length} 筆`);
+}
+// 換月：先提醒、自動下載上個月的備份，再換成新名單
+async function monthSheet(R, file, n, owe) {
+  await syncNow();
+  const title = R.title || file.name.replace(/\.\w+$/, ''), cur = S.events.filter(e => !e.deleted && inRound(e));
+  const left = cur.filter(e => (e.mt || e.ts) > (S.lastMaster || 0) && noteLine(e)).length, uf = unfilled().length, late = PREV ? PREV.late.length : 0;
+  openSheet(`<h3>📅 換成新的月份？</h3>
+    <p><b>${esc(S.title)}</b> → <b>${esc(title)}</b><br>新名單共 ${n} 戶，其中 ${owe} 戶有欠款。</p>
+    <div class="syncbar"><span>📱 手機上次同步：<b>${seenTxt(((S.cloud || {}).seen || {}).phone)}</b><br>手機如果在這之後還有記東西，先打開手機的送信登記連網一次，再換。</span></div>
+    ${syncErr ? `<div class="syncbar">⚠ 現在同步不了：${esc(syncErr)}</div>` : ''}
+    ${left ? `<div class="syncbar">⚠ 還有 <b>${left}</b> 筆紀錄沒寫回主表。換月時會寫進備份檔。</div>` : ''}
+    ${uf ? `<div class="syncbar">📞 有 <b>${uf}</b> 通電話沒填結果，備份裡只會有日期。<span class="grow"></span><button class="small" id="moFill">去填</button></div>` : ''}
+    ${late ? `<div class="syncbar">⚠ 再上一個月還有 <b>${late}</b> 筆晚到的沒下載，換月後就會刪掉。<span class="grow"></span><button class="small" id="moLate">先下載</button></div>` : ''}
+    <p class="hint">會先自動下載「${esc(S.title)}」的主表當備份，紀錄再重新開始。</p>
+    <div class="row"><span class="grow"></span><button onclick="closeSheet()">先不換</button><button class="primary" id="moGo">下載備份並換月</button></div>`);
+  if (uf) $('moFill').onclick = () => unfilledSheet(() => monthSheet(R, file, n, owe), '回到換月', '先不換');
+  if (late) $('moLate').onclick = async () => { await lateMaster(); monthSheet(R, file, n, owe); };
+  $('moGo').onclick = async () => {
+    $('moGo').disabled = true;
+    try {
+      while (syncing) await new Promise(r => setTimeout(r, 100));
+      const buf = await file.arrayBuffer(), src = await DB.get('kv', 'src'), M = src && src.buf ? await buildMaster() : null, d = new Date();
+      if (M) download(M.blob, `${M.name}_備份${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`); else await exportFile(false);
+      const evs = S.events.filter(e => inRound(e));
+      await setPrev({ rosterAt: S.rosterAt, title: S.title, cols: S.cols, roster: S.roster, events: clone(evs), src: src || null, late: [] });
+      // 自己維護的項目（延遲金）本來就跨月累計，那幾筆帶到新的月份
+      const at = Date.now(), own = evs.filter(e => (e.items || []).length && e.items.every(l => S.customItems.includes(itemType(l)))).map(e => { const { sy, ...x } = e; return { ...x, pid: at }; });
+      S.events = [...S.events.filter(e => !inRound(e) && !e.pid), ...own];
+      S.roster = R.roster; S.rosterAt = S.owner = S.rosterVer = at; S.title = title; S.cols = R.cols; S.srcName = file.name; S.lastMaster = 0;
+      await DB.set('kv', 'src', { name: file.name, buf, at });
+      justDone.clear(); lastPress = null; filter = 'todo'; applyTags(); await saveNow(); closeSheet(); render();
+      toast(`已換成 ${title}：${owe} 戶有欠款`); syncNow();
+    } catch (e) { alert('換月沒有完成，原本的資料還在：' + (e.message || e)); $('moGo') && ($('moGo').disabled = false); }
+  };
+}
+// 工作日誌已經設定過雲端的話，直接拿來用
+function logSync() { for (const k of ['worklog-v1-sync', 'worklog-beta-sync']) try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v && v.url && v.key) return v; } catch (e) {} return null; }
+async function startSync(url, key) {
+  await callSync('pull', { since: Number.MAX_SAFE_INTEGER }, { url, key }); // 先試連線，不對就不開
+  if (!IS_PHONE && S.srcName && !S.owner) S.owner = S.rosterAt;
+  if (isOwner() && !S.rosterVer) S.rosterVer = Date.now();
+  S.cloud = {}; S.events.forEach(e => { delete e.sy; }); stampPid(); setSY(url, key); render(); return syncNow();
+}
+function syncSheet() {
+  const L = logSync(), C = S.cloud || {};
+  if (SY.url) {
+    openSheet(`<h3>☁ 手機電腦同步</h3><p>${syncErr ? '⚠ ' + esc(syncErr) : `已同步 ${seenTxt(C.last)}`}</p>
+      <p class="hint">名單、電話和催收紀錄存在你自己的 Google 試算表。金額和照片不會上去。</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><button class="primary" id="syNow">立即同步</button><button id="syLink">🔗 複製給另一台的連結</button><button class="danger" id="syOff">停止這台的同步</button><button onclick="closeSheet()">關閉</button></div>
+      <p class="hint">連結裡有同步密碼，只傳給自己。</p>`);
+    $('syNow').onclick = async () => { const ok = await syncNow(); syncSheet(); if (ok) toast('已同步'); };
+    $('syLink').onclick = async () => { const u = location.href.split(/[?#]/)[0] + '#sync=' + encodeURIComponent(btoa(unescape(encodeURIComponent(SY.url + '\n' + SY.key)))); try { await navigator.clipboard.writeText(u); toast('已複製，貼到另一台打開'); } catch (e) { prompt('複製這個連結，到另一台打開', u); } };
+    $('syOff').onclick = () => { if (!confirm('停止這台的同步？這台的資料會留著，雲端的也不會動。')) return; setSY('', ''); syncErr = ''; closeSheet(); render(); };
+    return;
+  }
+  openSheet(`<h3>☁ 手機電腦同步</h3><p>打開後，電腦放入的名單會自動出現在手機，兩台的紀錄也會一樣。</p><p class="hint">名單、電話和催收紀錄會存在你自己的 Google 試算表。金額和照片不會上去。</p>
+    ${L ? '<p>✓ 這台的工作日誌已經設定過雲端，直接用同一組就好。</p>' : ''}
+    <details ${L ? '' : 'open'}><summary>${L ? '改用別的網址' : '貼上工作日誌用的那組網址和密碼'}</summary><input id="syU" placeholder="網址（https://script.google.com/…）" value="${esc(L ? L.url : '')}" style="width:100%;margin:8px 0"><input id="syK" type="password" autocomplete="off" placeholder="同步密碼" value="${esc(L ? L.key : '')}" style="width:100%"></details>
+    <p class="hint" id="syMsg"></p><div class="row"><span class="grow"></span><button onclick="closeSheet()">取消</button><button class="primary" id="syGo">開始同步</button></div>`);
+  $('syGo').onclick = async () => {
+    const u = $('syU').value.trim(), k = $('syK').value.trim(); if (!u || !k) return toast('網址和密碼都要填');
+    $('syGo').disabled = true; $('syMsg').textContent = '連線中…';
+    try { await startSync(u, k); closeSheet(); toast(syncErr ? '⚠ ' + syncErr : '同步已經打開'); } catch (e) { $('syMsg').textContent = '⚠ 連不上：' + (e.message || e); $('syGo').disabled = false; }
+  };
+}
+async function takeSyncHash() {
+  const m = location.hash.match(/^#sync=(.+)$/); if (!m) return false;
+  history.replaceState(history.state, '', location.href.split('#')[0]);
+  try { const [u, k] = decodeURIComponent(escape(atob(decodeURIComponent(m[1])))).split('\n'); if (!u || !k) throw new Error('連結不完整');
+    if (u === SY.url && k === SY.key) return false;
+    if (!confirm('用這個連結打開同步？\n名單和紀錄會跟另一台一樣。')) return false;
+    await startSync(u, k); toast('同步已經打開'); return true; } catch (e) { toast('⚠ ' + (e.message || e)); return false; }
 }
 
 /* ============ 啟動 ============ */
@@ -1341,12 +1560,16 @@ function wipeSheet() {
   // 剛按撥號就被手機關掉、資料庫沒寫完的那幾筆，補回來
   const lost = readJ().filter(e => !S.events.some(x => x.id === e.id));
   if (lost.length) { S.events.push(...lost); jSeq++; saveNow(); }
+  try { PREV = (await DB.get('kv', 'prev')) || null; } catch (e) {}
   applyTags(); render();
   // 舊版留下、還沒記結果的那一通：照當時的時間記下來
   if (ui && ui.pending && ui.pending.at && Date.now() - ui.pending.at < 3 * 3600e3) press(ui.pending.kind, ui.pending.keys, ui.pending.items, ui.pending.note, ui.pending.at);
   if (ui && ui.y) requestAnimationFrame(() => window.scrollTo(0, ui.y));
   if (BETA) document.querySelector('header h1, h1').insertAdjacentHTML('beforeend', ' <span class="badge" style="font-size:13px">試用版</span>');
   takeShared();
+  if (!(await takeSyncHash())) syncNow();
+  setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 40000);
+  addEventListener('online', () => syncNow());
 })();
 // 從 LINE「分享」過來的 Excel：服務工作者先放進暫存，這裡拿出來讀
 async function takeShared() {
