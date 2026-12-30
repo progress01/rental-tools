@@ -306,7 +306,7 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 </style>
 </head>
 <body>
-<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v40・12/30</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
+<header><h1>📝 工作日誌</h1><span class="hint ver" title="版本">v42・12/30</span><button class="link hint" id="syncSt" hidden style="padding:2px 6px"></button><span style="flex:1"></span><button class="sm" id="bTools" aria-label="其他工具">🧰<span class="tl"> 其他工具</span></button><button class="sm" id="bSet">⚙ 設定</button></header>
 <div class="wrap">
   <div id="locBar" data-t="todo"></div>
   <div id="dash" data-t="todo"></div>
@@ -339,16 +339,16 @@ mark.smv{background:#ffe58a;border-radius:4px;padding:0 2px;color:inherit}
 <div class="toast" id="toast"></div>
 <script>
 /* 住戶備註：送信登記、工作日誌共用。一戶一則，跟著門牌走；存在這台，有設定雲端就跟另一台同步。
-   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）、g:編號（一個人：姓名、電話；to＝併到哪個人）、m:門牌（這一戶找哪個人；一戶一筆，兩台各加各的不會互相蓋掉，單獨的車位也可以）、q:甲~乙（他說這兩個不是同一人）。 */
+   k＝n:門牌（備註表的一列，只在電腦改）、l:門牌|編號（加上去的一句話，一句一筆，所以不會被電腦的修改蓋掉）、d:社區（代管清冊裡的門牌，只有社區和門牌，沒有姓名電話；a＝清冊上的，x＝以前有、最新清冊沒有的，r＝清冊沒有、從催收表補的）、b:info（清冊上次更新）、g:編號（一個人：姓名、電話；to＝併到哪個人）、m:門牌（這一戶找哪個人；一戶一筆，兩台各加各的不會互相蓋掉，單獨的車位也可以）、q:甲~乙（他說這兩個不是同一人）、o:門牌（公司資料：當月催收表上的登記人、電話；換月就換，不能手改，n: 的內容不受影響）、w:社區|段（代管清冊上的登記人、電話，一段最多 200 戶）。 */
 const NOTES = (() => {
   const BETA = /-beta/.test(location.pathname), KEY = 'rental-notes' + (BETA ? '-beta' : ''), SPACE = 'notes' + (BETA ? '-beta' : '');
   const ROLES = [['owner', '登記人'], ['agent', '包租代管'], ['user', '實際使用人']];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let N, idx = null, creds = () => null, changed = () => {}, busy = false, again = false, timer = 0, err = '';
-  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); if (N.gr !== N.rev) { N.rev = 0; N.gr = 0; } idx = null; }; // gr＝這一版拿到哪裡。舊版不認得 g:、m:，中間用過舊版就從頭再拿一次
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(N)); idx = null; return true; } catch (e) { err = '這台存不下了'; return false; } };
+  let N, ver = 0, idx = null, creds = () => null, changed = () => {}, busy = false, again = false, timer = 0, err = '';
+  const load = () => { try { N = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { N = null; } N = Object.assign({ r: {}, rev: 0, url: '' }, N || {}); if (N.gr2 !== N.rev) { N.rev = 0; N.gr2 = 0; } idx = null; }; // gr2＝這一版拿到哪裡。舊版不認得新的種類，中間用過舊版就從頭再拿一次
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(N)); idx = null; ver++; return true; } catch (e) { err = '這台存不下了'; return false; } };
   load();
-  addEventListener('storage', e => { if (e.key === KEY) { load(); changed(); } }); // 同一台開著兩個工具
+  addEventListener('storage', e => { if (e.key === KEY) { load(); ver++; changed(); } }); // 同一台開著兩個工具
 
   /* ---- 門牌 ---- */
   const norm = a => String(a == null ? '' : a).normalize('NFKC').replace(/\s+/g, '').replace(/台/g, '臺').toUpperCase().replace(/(\d)F/g, '$1樓');
@@ -365,7 +365,11 @@ const NOTES = (() => {
     [...live('n:'), ...live('l:')].forEach(k => { const n = N.r[k].d, a = n.a; if (!info[a]) info[a] = { key: a, c: n.c || '', s: '' }; });
     Object.values(info).forEach(x => { const t = tailOf(x.key); if (t) (by[t] = by[t] || []).push(x); });
     const grp = {}, of = {}; live('m:').sort().forEach(k => { const g = personOf(N.r[k].d.g), a = k.slice(2); if (g) (of[a] = grp[g.id] = grp[g.id] || { ...g, a: [] }).a.push(a); });
-    return idx = { by, info, of };
+    // 公司資料：催收表（o:）和代管清冊（w:），比較新的那份為準；同一個人、新的那份沒電話就用另一份的
+    const co = {}, ln = {}; live('w:').forEach(k => { const d = N.r[k].d; Object.keys(d.m).forEach(a => { const e = d.m[a], x = { n: e[0], p: e[1], t: e[3] || d.t, at: e[4] || d.at, ...(e[2] ? { pn: e[2] } : {}) }; if (!co[a] || co[a].at < x.at) co[a] = x; }); });
+    live('o:').forEach(k => { const a = k.slice(2), o = N.r[k].d, w = co[a], [x, y] = !w || o.at >= w.at ? [o, w] : [w, o]; co[a] = y && !x.p && y.p && (!x.n || nmOf(x.n) === nmOf(y.n)) ? { ...x, p: y.p } : x; });
+    live('l:').forEach(k => { const a = N.r[k].d.a; (ln[a] = ln[a] || []).push(k); });
+    return idx = { by, info, of, co, ln };
   }
   // 從一行字找是哪一戶：0 戶＝沒寫門牌或清冊沒有；1 戶＝就是它；好幾戶＝給他選
   function find(text) {
@@ -388,7 +392,7 @@ const NOTES = (() => {
   function join(a, lines) { const n = rec('n:' + a); if (!n && !lines.length) return null;
     const L = lines.map(k => N.r[k].d).sort((p, q) => p.at - q.at);
     return { ...(n || blank(a)), ...Object.fromEntries(ROLES.map(([r]) => [r, roleNow((n || {})[r])])), note: [(n || {}).note, ...L.map(x => x.t)].filter(Boolean).join('\n'), ten: (n && n.ten) || (L.map(x => x.ten).filter(Boolean).pop() || ''), lk: lines }; }
-  const linesOf = a => live('l:' + a + '|');
+  const linesOf = a => (index().ln[a] || []).filter(k => N.r[k] && !N.r[k].x);
   const get = a => join(keyOf(a), linesOf(keyOf(a)));
   function write(k, d, x) { load(); N.r[k] = { d: d || (N.r[k] || {}).d, mt: Math.max(Date.now(), ((N.r[k] || {}).mt || 0) + 1), sy: (N.r[k] || {}).sy, ...(x ? { x: 1 } : {}) }; save(); soon(); }
   const blank = a => ({ a: keyOf(a), c: (index().info[keyOf(a)] || {}).c || '', owner: {}, agent: {}, user: {}, note: '', ten: '' });
@@ -396,7 +400,7 @@ const NOTES = (() => {
   const drop = seen => { (seen || []).forEach(k => { if (N.r[k]) N.r[k] = { ...N.r[k], x: 1, mt: Math.max(Date.now(), N.r[k].mt + 1) }; }); };
   function put(a, patch, seen) { load(); patch = { ...patch }; ROLES.forEach(([r]) => { const x = patch[r]; if (!x) return; const p = x.id && personOf(x.id); patch[r] = p && p.n === (x.n || '') && p.p === (x.p || '') ? { n: p.n, p: p.p, id: p.id, v: sig(p) } : { n: x.n || '', p: x.p || '' }; }); const k = 'n:' + keyOf(a); if (patch.note != null) { drop(seen); save(); } write(k, Object.assign(blank(a), rec(k) || {}, patch)); }
   function addLine(a, line, ten) { line = String(line || '').trim(); if (!line) return; const k = keyOf(a), d = new Date();
-    write(`l:${k}|${d.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { a: k, c: (index().info[k] || {}).c || '', t: `${d.getMonth() + 1}/${d.getDate()} ${line}`, at: d.getTime(), ten: ten || '' }); }
+    write(`l:${k}|${d.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { a: k, c: (index().info[k] || {}).c || '', t: `${d.getMonth() + 1}/${d.getDate()} ${line}`, at: d.getTime(), ten: (company(a) || {}).n || ten || '' }); }
   const del = (a, seen) => { load(); drop(seen); save(); write('n:' + keyOf(a), blank(a), true); };
   const list = () => { const m = {}; live('n:').forEach(k => { m[k.slice(2)] = []; }); live('l:').forEach(k => { const a = N.r[k].d.a; (m[a] = m[a] || []).push(k); }); return Object.keys(m).map(a => join(a, m[a])).sort((p, q) => (p.c + p.a).localeCompare(q.c + q.a, 'zh-Hant', { numeric: true })); };
   const areas = () => live('d:').map(k => ({ c: k.slice(2), s: N.r[k].d.s, a: [...new Set([...N.r[k].d.a, ...(N.r[k].d.r || []), ...(N.r[k].d.x || [])])], n: N.r[k].d.a.length }));
@@ -446,7 +450,7 @@ const NOTES = (() => {
   function setGroup(id, c, keys, seen) { load(); const at = Date.now(), n = c.n || '', p = c.p || ''; keys = uniq(keys.map(keyOf));
     if (!id) { const h = cid(n, p); id = byContent()[h] || (N.r['g:' + h] ? Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : h); }
     setD('g:' + id, { ...(rec('g:' + id) || {}), n, p, ...(c.u ? { u: c.u } : {}) }, at);
-    keys.forEach(a => { const o = rec('m:' + a); if (!o || follow(o.g) !== id) setD('m:' + a, { g: id }, at); });
+    keys.forEach(a => { const o = rec('m:' + a); if (!o || follow(o.g) !== id) setD('m:' + a, { g: id, ...((company(a) || {}).n ? { ten: company(a).n } : {}) }, at); });
     (seen || []).forEach(a => { const o = rec('m:' + a); if (!keys.includes(a) && o && follow(o.g) === id) off('m:' + a, at); });
     if (pc) link(at); const ok = save(); soon(); return ok && id; }
   const off = (k, at) => { N.r[k] = { ...N.r[k], x: 1, mt: Math.max(at, N.r[k].mt + 1) }; };
@@ -458,32 +462,58 @@ const NOTES = (() => {
     // 同一個人在通訊錄有好幾戶
     l.forEach(x => { const id = byContent()[cid(x.n, x.p)]; if (!id) return; const k = x.keys.length === 1 && x.keys[0], o = k && rec('m:' + k); if (k && !o) { setD('m:' + k, { g: id }, at); hung++; } else if (!(k && follow(o.g) === id)) { const g = rec('g:' + id); if (!(g.u || []).includes(x.u)) setD('g:' + id, { ...g, u: [...(g.u || []), x.u] }, at); } });
     if (pc) link(at); save(); soon(); return hung; }
+  /* ---- 公司資料：登記人、電話跟著當月催收表和代管清冊走，後面的（包租代管、實際使用人、備註、聯絡人）綁門牌 ---- */
+  const company = a => index().co[keyOf(a)] || null; // { n, p, t:哪個月的表, at, pn:上一位登記人 }
+  // l＝當月名單。沒在名單上的不動，留著上次的；月份用 at 比，舊月份蓋不掉新的
+  function takeOwners(l, t, at) { load(); let ch = false; const seen = new Set();
+    l.forEach(o => { const a = keyOf(o.addr), k = 'o:' + a, own = rec(k), old = company(a); if (!a || seen.has(a) || (own && own.at > at)) return; seen.add(a);
+      const n = String(o.tenant || '').trim(), pn = old && old.n && n && nmOf(old.n) !== nmOf(n) ? old.n : (old || {}).pn, d = { n, p: (o.phones || []).join('、'), t: String(t || '').replace(/催收.*$/, ''), at, ...(pn ? { pn } : {}) };
+      if (!own || own.at !== at || own.n !== d.n || own.p !== d.p || own.t !== d.t) { setD(k, d, at); ch = true; } });
+    if (ch) { save(); soon(); } return ch; }
+  // 登記人換了、還沒確認過：回傳 { from, to }。綁在這一戶的東西都還在，只是請他看一下。now＝沒有公司資料時，用這台名單上的名字
+  function tenantChanged(a, now) { a = keyOf(a); const c = company(a), to = (c && c.n) || now; if (!to) return null; const m = rec('m:' + a), n = get(a); if (!m && isEmpty(n)) return null;
+    const base = [n && n.ten, m && m.ten].filter(Boolean), from = base.length ? base.find(x => nmOf(x) !== nmOf(to)) : c && c.pn && nmOf(c.pn) !== nmOf(to) ? c.pn : ''; return from ? { from, to } : null; }
+  function tenantOk(a, to) { a = keyOf(a); load(); const at = Date.now(), m = rec('m:' + a); if (m) setD('m:' + a, { ...m, ten: to }, at); save(); if (get(a)) put(a, { ten: to }); else soon(); }
+  // 手填的登記人和公司的不一樣：留著給他看
+  const handOwner = a => { const c = company(a), n = rec('n:' + keyOf(a)), o = n && roleNow(n.owner); return c && o && (o.n || o.p) && cid(o.n, o.p) !== cid(c.n, c.p) && !(nmOf(o.n) === nmOf(c.n) && tels(o.p).every(x => tels(c.p).includes(x))) ? o : null; };
+  // 備註表的一列。填了東西（或有聯絡人）才算「有備註」；其他的戶搜尋得到，直接在那一列填
+  const rowOf = a => { const x = get(a); return x ? { ...x, c: x.c || (index().info[a] || {}).c || '' } : { ...blank(a), lk: [], bare: 1 }; };
+  const noted = () => uniq([...list().filter(x => !isEmpty(x)).map(x => x.a), ...Object.keys(index().of)]).filter(a => !/車位|地下.*層/.test(a));
   /* ---- 找戶：送信登記、住戶資料用同一套。ros＝這個月名單 { 門牌: 那一戶 }，加上清冊的門牌 ---- */
   function finder(ros) {
-    const role = a => { const n = get(a) || {}; return ROLES.map(([r]) => n[r] || {}).filter(x => x.n || x.p); }, own = a => (ros[a] || {}).phones || [];
-    const keys = uniq([...Object.keys(ros), ...areas().flatMap(x => x.a), ...live('m:').map(k => k.slice(2))]), memo = {};
-    const D = a => memo[a] = memo[a] || (() => { const o = ros[a] || {}, g = groupOf(a), R = role(a), t = new Set([...own(a), ...R.map(x => x.p), g ? g.p : ''].flatMap(tels)), ns = [o.tenant, ...R.map(x => x.n), g ? g.n : ''].filter(Boolean).map(nmOf); return { t, ns, nums: a.match(/\d+/g) || [], hay: nmOf(a + (o.base || '') + (index().info[a] || { c: '' }).c).replace(/台/g, '臺') + ' ' + ns.join(' ').replace(/台/g, '臺') }; })();
+    const role = a => { const n = get(a) || {}; return ROLES.map(([r]) => n[r] || {}).filter(x => x.n || x.p); }, own = a => ros[a] ? ros[a].phones || [] : [(company(a) || {}).p].filter(Boolean);
+    const keys = uniq([...Object.keys(ros), ...Object.keys(index().co), ...areas().flatMap(x => x.a), ...live('m:').map(k => k.slice(2))]), memo = {};
+    const D = a => memo[a] = memo[a] || (() => { const o = ros[a] || {}, g = groupOf(a), R = role(a), t = new Set([...own(a), ...R.map(x => x.p), g ? g.p : ''].flatMap(tels)), ns = [o.tenant || (company(a) || {}).n, ...R.map(x => x.n), g ? g.n : ''].filter(Boolean).map(nmOf); const nt = (get(a) || {}).note || ''; tels(nt).forEach(x => t.add(x)); return { t, ns, nums: a.match(/\d+/g) || [], hay: nmOf(nt).replace(/台/g, '臺') + ' ' + nmOf(a + (o.base || '') + (index().info[a] || { c: '' }).c + (index().info[a] || { s: '' }).s).replace(/台/g, '臺') + ' ' + ns.join(' ').replace(/台/g, '臺') }; })();
     // 數字：門牌要整個一樣（打 6 不會跑出 16），或是電話裡有（3 碼以上；有沒有打 - 都可以）；其他字：姓名、社區、門牌有包含
     const words = q => { const s = String(q || '').normalize('NFKC').toUpperCase().replace(/台/g, '臺'), whole = tels(s); return whole.length && !s.replace(/[-\d\s()+.#]/g, '') ? whole : s.split(/[\s,，、]+/).map(w => /^[\d-]+$/.test(w) && w.replace(/-/g, '').length >= 5 ? w.replace(/-/g, '') : w).filter(Boolean); };
     const hit = (a, w) => { const x = D(a); return w.every(v => /^\d+$/.test(v) ? x.nums.includes(v) || (v.length > 2 && [...x.t].some(t => t.includes(v))) : /^\d+(-\d+)+$/.test(v) ? v.split('-').every(y => x.nums.includes(y)) : x.hay.includes(v)); };
     // 可能是同一個人：電話相同的在前，再來是姓名相同的
     const like = (on, p) => { const T = new Set([...[...on].flatMap(a => [...D(a).t]), ...tels(p)]), M = new Set([...on].flatMap(a => D(a).ns).filter(x => x.length > 1)); const l = keys.filter(a => !on.has(a)).map(a => [a, [...D(a).t].some(t => T.has(t)) ? '電話相同' : D(a).ns.some(x => M.has(x)) ? '姓名相同' : '']).filter(x => x[1]); return [...l.filter(x => x[1] === '電話相同'), ...l.filter(x => x[1] !== '電話相同')]; };
     const people = on => { const out = [], add = (n, p) => { const x = { n: n || '', p: p || '' }; if ((x.n || x.p) && !out.some(y => y.n === x.n && y.p === x.p)) out.push(x); }; on.forEach(a => { const g = groupOf(a); if (g) add(g.n, g.p); }); on.forEach(a => { role(a).forEach(x => add(x.n, x.p)); if (ros[a]) add(ros[a].tenant, own(a)[0]); }); return out; };
-    return { keys, words, hit, like, people };
+    // 打字找：電話、姓名相同之類的排序由各畫面決定，這裡照社區、門牌排
+    const cOf = a => (index().info[a] || {}).c || (ros[a] || {}).base || '其他'; let sorted = false;
+    const search = q => { const w = words(q); if (!w.length) return []; if (!sorted) { sorted = true; keys.sort((a, b) => cOf(a).localeCompare(cOf(b), 'zh-Hant') || a.localeCompare(b, 'zh-Hant', { numeric: true })); } return keys.filter(a => hit(a, w)); };
+    return { keys, words, hit, like, people, search, cOf };
   }
+  /* 先打字，再用「有符合的社區」縮小。st＝{ c 選了哪個社區, q }；換了字、那個社區沒有符合的就自動取消 */
+  function narrow(st, l, F) { const by = {}, mx = innerWidth < 600 ? 8 : 16; l.forEach(a => { const c = F.cOf(a); by[c] = (by[c] || 0) + 1; }); if (st.c && !by[st.c]) st.c = ''; const cs = Object.keys(by).sort((a, b) => by[b] - by[a]);
+    return { l: st.c ? l.filter(a => F.cOf(a) === st.c) : l, html: cs.length < 2 && !st.c ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${cs.slice(0, mx).map(c => `<button type="button" class="chip ${st.c === c ? 'on sel' : ''}" data-ac="${E(c)}">${st.c === c ? '✓ ' : ''}${E(c)} ${by[c]}</button>`).join('')}${cs.length > mx ? `<span class="hint">還有 ${cs.length - mx} 個社區，再多打一點</span>` : ''}</div>` }; }
+  const bindNarrow = (box, st, draw) => box.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { st.c = st.c === b.dataset.ac ? '' : b.dataset.ac; draw(); });
+  const brief = a => { const c = company(a); return [(index().info[a] || {}).c, c && c.n].filter(Boolean).join('　'); };
   const isEmpty = n => !n || (!n.note && ROLES.every(([r]) => !(n[r] || {}).n && !(n[r] || {}).p));
   // 電話：一格可以有好幾支；備註的字裡面寫到的電話也抓出來，可以直接撥
   const phonesIn = s => [...new Set((String(s || '').normalize('NFKC').match(/0\d{1,3}[-\s]?\d{3,4}[-\s]?\d{3,4}(?:#\d+)?/g) || []).map(x => x.trim()).filter(x => x.replace(/#.*/, '').replace(/\D/g, '').length >= 9))];
   function contacts(a) {
-    const n = get(a), out = [], g = groupOf(a); if (g) { const l = phonesIn(g.p); (l.length ? l : tels(g.p)).forEach(p => out.push({ n: g.n, p, src: '聯絡人' })); } if (!n) return out;
-    ROLES.forEach(([r, nm]) => { const x = n[r] || {}; phonesIn(x.p).forEach(p => out.push({ n: x.n || '', p, src: nm })); });
+    const n = get(a), out = [], g = groupOf(a), c = company(a), h = handOwner(a); if (g) { const l = phonesIn(g.p); (l.length ? l : tels(g.p)).forEach(p => out.push({ n: g.n, p, src: '聯絡人' })); }
+    const co = () => { if (c) (phonesIn(c.p).length ? phonesIn(c.p) : tels(c.p)).forEach(p => out.push({ n: c.n, p, src: '登記人' })); return out; }; if (!n) return co();
+    ROLES.forEach(([r, nm]) => { if (r === 'owner' && c) { if (!h) return; nm = '以前手填的登記人'; } const x = n[r] || {}; phonesIn(x.p).forEach(p => out.push({ n: x.n || '', p, src: nm })); });
     String(n.note || '').split('\n').forEach(l => phonesIn(l).forEach(p => out.push({ n: '', p, src: '備註：' + l.replace(p, '').trim().slice(0, 16) })));
-    return out;
+    return co();
   }
   function html(a, noMain) { // 卡片上看的那一塊
-    const n = get(a) || blank(a), g = noMain ? null : groupOf(a); if (isEmpty(n) && !g) return '';
+    const n = { ...(get(a) || blank(a)) }, g = noMain ? null : groupOf(a); if (company(a) && !handOwner(a)) n.owner = {}; if (isEmpty(n) && !g) return '';
     const tel = p => phonesIn(p).join('、') || p || '';
-    return `<div class="nbox">📇 ${g ? `<span><small>聯絡人</small> <b>${E(g.n)}</b> ${E(g.p)}</span>　` : ''}${ROLES.filter(([r]) => (n[r] || {}).n || (n[r] || {}).p).map(([r, nm]) => `<span><small>${nm}</small> <b>${E(n[r].n || '')}</b> ${E(tel(n[r].p))}</span>`).join('　')}${n.note ? `<div>${E(n.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
+    return `<div class="nbox">📇 ${g ? `<span><small>聯絡人</small> <b>${E(g.n)}</b> ${E(g.p)}</span>　` : ''}${ROLES.filter(([r]) => (n[r] || {}).n || (n[r] || {}).p).map(([r, nm]) => `<span><small>${r === 'owner' && company(a) ? '以前手填的登記人' : nm}</small> <b>${E(n[r].n || '')}</b> ${E(tel(n[r].p))}</span>`).join('　')}${n.note ? `<div>${E(n.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
   }
 
   /* ---- 代管清冊：只拿站點、社區、門牌三欄 ---- */
@@ -491,9 +521,9 @@ const NOTES = (() => {
     for (const sh of sheets) for (let r = 0; r < Math.min(sh.rows.length, 20); r++) {
       const h = (sh.rows[r] || []).map(x => String(x == null ? '' : x).replace(/\s+/g, '')), i = h.indexOf('建物門牌'), c = h.findIndex(x => /^房舍|建案.*名稱|^社區/.test(x)), s = h.indexOf('站點');
       if (i < 0 || c < 0) continue;
-      const m = {}, full = {}; let n = 0, dup = 0;
-      sh.rows.slice(r + 1).forEach(row => { const a = row && keyOf(row[i]), cc = row && String(row[c] == null ? '' : row[c]).trim(); if (!a || !cc) return; if (full[a] && full[a] !== norm(row[i])) dup++; full[a] = norm(row[i]); const o = m[cc] = m[cc] || { s: s < 0 ? '' : String(row[s] || '').trim(), a: [] }; if (!o.a.includes(a)) { o.a.push(a); n++; } });
-      return { m, n, dup, c: Object.keys(m).length };
+      const tn = h.indexOf('承租人'), tp = h.indexOf('連絡電話'), o = {}; const m = {}, full = {}; let n = 0, dup = 0;
+      sh.rows.slice(r + 1).forEach(row => { const a = row && keyOf(row[i]), cc = row && String(row[c] == null ? '' : row[c]).trim(); if (!a || !cc) return; if (full[a] && full[a] !== norm(row[i])) dup++; full[a] = norm(row[i]); const x = m[cc] = m[cc] || { s: s < 0 ? '' : String(row[s] || '').trim(), a: [] }, tx = i => i < 0 || row[i] == null ? '' : String(row[i]).trim(); if (!x.a.includes(a)) { x.a.push(a); n++; } if (!o[a] && (tx(tn) || tx(tp))) o[a] = [tx(tn), tx(tp).split(/\s*\n\s*/).filter(Boolean).join('、')]; });
+      return { m, n, dup, c: Object.keys(m).length, o, on: Object.values(o).filter(x => x[0]).length, op: Object.values(o).filter(x => x[1]).length };
     }
     return null;
   }
@@ -501,7 +531,17 @@ const NOTES = (() => {
   function bookDiff(b) { const now = new Set(Object.values(b.m).flatMap(x => x.a)), had = new Set(live('d:').flatMap(k => N.r[k].d.a)); return { add: [...now].filter(a => !had.has(a)).length, gone: [...had].filter(a => !now.has(a)).length, first: !had.size }; }
   const uniq = l => [...new Set(l)];
   const setD = (k, d, at) => { const o = N.r[k]; if (!o || o.x || JSON.stringify(o.d) !== JSON.stringify(d)) N.r[k] = { d, mt: Math.max(at, ((o || {}).mt || 0) + 1), sy: (o || {}).sy }; };
-  function takeBook(b) { load(); const at = Date.now(), now = new Set(Object.values(b.m).flatMap(x => x.a));
+  // 清冊的日期：檔名有寫（2026-12-27）就用檔名的，不然用檔案時間。這樣舊清冊不會蓋掉比較新的催收表
+  const bookAt = f => { const m = String((f || {}).name || '').match(/(20\d\d)[-_.年]?(\d\d)[-_.月]?(\d\d)/), t = m ? new Date(+m[1], m[2] - 1, +m[3]).getTime() : (f || {}).lastModified; return t && t <= Date.now() ? t : Date.now(); };
+  function takeTenants(b, at) { if (!b.o) return; const by = {}, now = Date.now(), D = new Date(at), t = `代管清冊 ${D.getMonth() + 1}/${D.getDate()}`, old = {};
+    live('w:').forEach(k => { const d = N.r[k].d; Object.keys(d.m).forEach(a => { const e = d.m[a]; old[a] = [e[0], e[1], e[2] || '', e[3] || d.t, e[4] || d.at, k.slice(2).split('|')[0]]; }); });
+    const put1 = (c, a, e) => (by[c] = by[c] || []).push([a, e]);
+    Object.keys(b.m).forEach(c => b.m[c].a.forEach(a => { const e = b.o[a], o = old[a]; delete old[a]; if (o && o[4] > at) return put1(c, a, o.slice(0, 5)); if (!e) return o && put1(c, a, o.slice(0, 5)); // 清冊這次空白的，留著上次的並標日期
+      const c0 = company(a), pn = c0 && c0.at <= at && c0.n && e[0] && nmOf(c0.n) !== nmOf(e[0]) ? c0.n : (c0 || {}).pn || ''; put1(c, a, pn ? [e[0], e[1], pn] : e); }));
+    Object.keys(old).forEach(a => put1(old[a][5], a, old[a].slice(0, 5)));
+    const keep = new Set(); Object.keys(by).forEach(c => { for (let i = 0; i < by[c].length; i += 200) { const k = `w:${c}|${i / 200}`; keep.add(k); setD(k, { t, at, m: Object.fromEntries(by[c].slice(i, i + 200)) }, now); } });
+    live('w:').forEach(k => { if (!keep.has(k)) N.r[k] = { ...N.r[k], x: 1, mt: Math.max(now, N.r[k].mt + 1) }; }); }
+  function takeBook(b, date) { load(); takeTenants(b, date || Date.now()); const at = Date.now(), now = new Set(Object.values(b.m).flatMap(x => x.a));
     new Set([...live('d:').map(k => k.slice(2)), ...Object.keys(b.m)]).forEach(c => { const k = 'd:' + c, o = rec(k) || { s: '', a: [] }, nw = b.m[c] || { s: o.s, a: [] };
       setD(k, { s: nw.s || o.s, a: nw.a, x: uniq([...(o.x || []), ...o.a]).filter(a => !now.has(a)), r: (o.r || []).filter(a => !now.has(a)) }, at); });
     setD('b:info', { at, n: b.n, c: b.c }, at); const ok = save(); soon(); return ok; }
@@ -512,16 +552,16 @@ const NOTES = (() => {
     for (const c in by) { const o = rec('d:' + c) || { s: '', a: [], x: [], r: [] }; setD('d:' + c, { ...o, r: uniq([...(o.r || []), ...by[c]]) }, at); }
     if (n) { save(); soon(); } return n; }
 
-  /* ---- 選一戶：社區 → 門牌 ---- */
+  /* ---- 選一戶：直接打字找全部的戶，再用社區縮小。opt.c＝現在的地點，還沒打字時先列那裡的 ---- */
   function picker(box, onPick, opt = {}) {
-    const A = areas(); let c = opt.c || (A[0] || {}).c || '';
-    if (!A.length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的「🗂 住戶資料」放入代管清冊，放一次就好。</div>'; return; }
-    box.innerHTML = `<div class="hint">哪個社區</div><select class="npC" style="width:100%;font-size:17px;padding:10px">${A.map(x => `<option ${x.c === c ? 'selected' : ''} value="${E(x.c)}">${E(x.c)}（${E(x.s)}）</option>`).join('')}</select><input class="npQ" placeholder="門牌，例：153 29" style="width:100%;margin:8px 0;font-size:17px"><div class="npL" style="display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto"></div>`;
-    const sel = box.querySelector('.npC'), q = box.querySelector('.npQ'), L = box.querySelector('.npL');
-    const draw = () => { const w = norm(q.value.replace(/[\s之-]+/g, ' ')).length ? q.value.normalize('NFKC').split(/[\s之-]+/).filter(Boolean).map(norm) : [], all = (A.find(x => x.c === sel.value) || { a: [] }).a.filter(a => { const nums = a.match(/\d+/g) || []; return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : a.includes(t)); });
-      L.innerHTML = all.slice(0, 60).map(a => `<button data-a="${E(a)}">${E(a)}${get(a) ? ' 📇' : ''}${(index().info[a] || {}).gone ? ' <small>不在最新清冊</small>' : ''}</button>`).join('') + (all.length > 60 ? `<div class="hint">還有 ${all.length - 60} 戶，打門牌數字找</div>` : all.length ? '' : '<div class="hint">找不到</div>');
+    if (!areas().length) { box.innerHTML = '<div class="hint">還沒有社區和門牌的資料。請在電腦的「🗂 住戶資料」放入代管清冊，放一次就好。</div>'; return; }
+    box.innerHTML = `<input class="npQ" type="search" placeholder="門牌、姓名、電話，例：153 29" style="width:100%;margin:8px 0;font-size:17px"><div class="npC"></div><div class="npL" style="display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto"></div>`;
+    const q = box.querySelector('.npQ'), C = box.querySelector('.npC'), L = box.querySelector('.npL'), F = finder({}), st = { c: '' };
+    const draw = () => { const v = q.value.trim(), near = !v && opt.c ? (areas().find(x => x.c === opt.c) || { a: [] }).a : [], x = narrow(st, v ? F.search(v) : [], F), l = v ? x.l : near;
+      C.innerHTML = v ? x.html : near.length ? `<div class="hint">${E(opt.c)}的，其他地方直接打字找</div>` : '<div class="hint">打門牌的數字、姓名或電話，用空白隔開。</div>'; bindNarrow(C, st, draw);
+      L.innerHTML = l.slice(0, 60).map(a => `<button data-a="${E(a)}" style="text-align:left;white-space:normal;justify-content:flex-start"><span><b>${E(a)}</b>${get(a) ? ' 📇' : ''}<br><small>${E(brief(a))}${(index().info[a] || {}).gone ? '　不在最新清冊' : ''}</small></span></button>`).join('') + (l.length > 60 ? `<div class="hint">還有 ${l.length - 60} 戶，再多打一點${v ? '，或點上面的社區' : ''}</div>` : l.length || !v ? '' : '<div class="hint">找不到</div>');
       L.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { onPick(b.dataset.a); if (opt.stay) draw(); }); };
-    sel.onchange = draw; q.oninput = draw; draw();
+    q.oninput = ev => { if (!ev.isComposing) draw(); }; q.addEventListener('compositionend', draw); draw();
   }
 
   /* ---- 同步（雲端程式要第 2 版） ---- */
@@ -531,15 +571,15 @@ const NOTES = (() => {
       if (!j.ok) throw new Error(j.err || '雲端回傳錯誤'); if (!(j.v >= 2) || j.space !== SPACE) throw new Error('雲端程式還是舊版，請先更新'); return j; } finally { clearTimeout(t); }
   }
   const dirty = () => Object.keys(N.r).filter(k => N.r[k].mt !== N.r[k].sy);
-  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlbgmq]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
+  function take(rs) { let ch = false; rs.forEach(r => { if (!/^[ndlbgmqow]:/.test(r.k)) return; const o = N.r[r.k]; if (o && o.mt > r.updatedAt) return; if (o && o.mt === r.updatedAt) { o.sy = o.mt; return; } N.r[r.k] = { d: r.data || (o || {}).d, mt: r.updatedAt, sy: r.updatedAt, ...(r.deleted ? { x: 1 } : {}) }; ch = true; }); return ch; }
   function soon() { const c = creds(); if (!c || !c.url) return; clearTimeout(timer); timer = setTimeout(sync, 1500); }
-  const rowV = (k, d) => k[0] === 'g' ? ['聯絡人：' + (d.n || ''), '', '', '', d.p || '', d.to ? '已併到' + ((rec('g:' + d.to) || {}).n || '另一位') : '聯絡人'] : k[0] === 'q' ? ['（標記過不是同一人）', '', '', '', '', ''] : k[0] === 'm' ? [k.slice(2), '', '', (personOf(d.g) || {}).n || '', '這一戶的聯絡人', ''] : k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
+  const rowV = (k, d) => k[0] === 'g' ? ['聯絡人：' + (d.n || ''), '', '', '', d.p || '', d.to ? '已併到' + ((rec('g:' + d.to) || {}).n || '另一位') : '聯絡人'] : k[0] === 'q' ? ['（標記過不是同一人）', '', '', '', '', ''] : k[0] === 'w' ? [k.slice(2).split('|')[0] + ' 登記人', '', '', '', Object.keys(d.m).length + ' 戶', d.t] : k[0] === 'o' ? [k.slice(2), [d.n, d.p].filter(Boolean).join(' '), '', '', '', '公司資料 ' + d.t] : k[0] === 'm' ? [k.slice(2), '', '', (personOf(d.g) || {}).n || '', '這一戶的聯絡人', ''] : k[0] === 'b' ? ['代管清冊上次更新', new Date(d.at).toLocaleDateString('zh-TW'), '', '', `${d.c} 個社區、${d.n} 戶`, ''] : k[0] === 'd' ? [d.s + ' ' + k.slice(2), '', '', '', `代管清冊 ${d.a.length} 戶`, ''] : k[0] === 'l' ? [d.c + ' ' + d.a, '', '', '', d.t, '加一句話'] : [d.c + ' ' + d.a, ...ROLES.map(([r]) => [(d[r] || {}).n, (d[r] || {}).p].filter(Boolean).join(' ')), d.note, ''];
   async function sync() {
     const c = creds(); if (!c || !c.url) return false; if (busy) { again = true; return false; }
     busy = true; let ch = false, ok = false;
     try {
-      load(); if (N.url !== c.url) { N.url = c.url; N.rev = N.gr = 0; Object.values(N.r).forEach(x => { delete x.sy; }); save(); }
-      const p = await call(c, 'pull', { since: N.rev }); load(); ch = take(p.records || []); N.rev = N.gr = p.rev; save();
+      load(); if (N.url !== c.url) { N.url = c.url; N.rev = N.gr2 = 0; Object.values(N.r).forEach(x => { delete x.sy; }); save(); }
+      const p = await call(c, 'pull', { since: N.rev }); load(); ch = take(p.records || []); N.rev = N.gr2 = p.rev; save();
       const ks = dirty();
       for (let i = 0; i < ks.length; i += 100) {
         const part = ks.slice(i, i + 100), sent = part.map(k => N.r[k].mt);
@@ -551,7 +591,7 @@ const NOTES = (() => {
     busy = false; if (ch) changed(); if (again) { again = false; soon(); } return ok;
   }
   const clear = () => { try { localStorage.removeItem(KEY); } catch (e) {} load(); };
-  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, tels, groupOf, setGroup, ungroup, persons, doubts, notSame, editPerson, merge, roleUse, putRole, delPerson, bookLeft, takeContacts, current, finder, html, readBook, takeBook, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; pc = !!o.pc; } };
+  return { ROLES, keyOf, find, get, put, addLine, del, list, areas, isEmpty, contacts, tels, groupOf, setGroup, ungroup, persons, doubts, notSame, editPerson, merge, roleUse, putRole, delPerson, bookLeft, takeContacts, ver: () => ver, current, company, takeOwners, tenantChanged, tenantOk, handOwner, noted, rowOf, finder, narrow, bindNarrow, brief, html, readBook, takeBook, bookAt, bookDiff, bookInfo, fillDoors, picker, sync, clear, phonesIn, info: a => index().info[keyOf(a)], error: () => err, dirty: () => dirty().length, setup(o) { creds = o.creds; changed = o.changed; pc = !!o.pc; } };
 })();
 </script>
 <script>
@@ -796,23 +836,16 @@ function loadSend() {
 const sendRows = k => SEND ? Object.values(SEND.roster || {}).filter(o => o && o.addr && NOTES.keyOf(o.addr) === k) : [];
 const sendEvs = k => { const ks = new Set(sendRows(k).map(o => o.key)); return SEND ? (SEND.events || []).filter(e => !e.deleted && ks.has(e.key) && (e.pid ? e.pid === SEND.rosterAt : Math.max(e.ts || 0, e.mt || 0) >= (SEND.rosterAt || 0))).sort((a, b) => b.ts - a.ts) : []; };
 // 找哪一戶：門牌數字、社區、備註裡的人名電話、名單上的承租人都能找
-function houseFind(q) {
-  const w = String(q || '').normalize('NFKC').toUpperCase().replace(/台/g, '臺').split(/[\s,，之號樓-]+/).filter(Boolean); if (!w.length) return [];
-  const all = {}; NOTES.areas().forEach(x => x.a.forEach(a => { all[a] = { key: a, c: x.c }; }));
-  NOTES.list().forEach(n => { all[n.a] = Object.assign(all[n.a] || { key: n.a, c: n.c || '' }, { t: [n.note, ...NOTES.ROLES.flatMap(([r]) => [(n[r] || {}).n, (n[r] || {}).p])].filter(Boolean).join(' ') }); });
-  Object.values(all).forEach(x => { const g = NOTES.groupOf(x.key); if (g) x.t = [x.t, g.n, g.p].filter(Boolean).join(' '); });
-  if (SEND) Object.values(SEND.roster || {}).forEach(o => { if (!o || !o.addr) return; const k = NOTES.keyOf(o.addr); (all[k] = all[k] || { key: k, c: o.base || '' }).s = [o.tenant, ...(o.phones || []), (NOTES.groupOf(k) || {}).n, (NOTES.groupOf(k) || {}).p].filter(Boolean).join(' '); });
-  const one = NOTES.find(q).map(x => x.key), P = String(q).replace(/\D/g, '');
-  return Object.values(all).filter(x => { if (one.includes(x.key)) return true;
-    const nums = x.key.match(/\d+/g) || [], hay = (x.key + ' ' + x.c + ' ' + (x.t || '') + ' ' + (x.s || '')).normalize('NFKC').toUpperCase().replace(/台/g, '臺');
-    if (P.length >= 6 && /^[\d\s-]+$/.test(q)) return hay.replace(/[-\s]/g, '').includes(P);
-    return w.every(t => /^\d+$/.test(t) ? nums.includes(t) : hay.includes(t)); })
-    .sort((a, b) => one.includes(b.key) - one.includes(a.key) || a.key.localeCompare(b.key, 'zh-Hant', { numeric: true }));
-}
-const houseBtns = (q, n) => { const l = houseFind(q); return l.length ? l.slice(0, n).map(x => `<button class="hrow" data-hx="${esc(x.key)}">📍 <span>${esc(x.c)} <b style="white-space:normal">${esc(x.key)}</b></span></button>`).join('') + (l.length > n ? `<div class="hint">還有 ${l.length - n} 戶，再多打一點，例：161 6 1</div>` : '') : ''; };
-function houseSheet() {
+let SF = null; // 名單換了、備註改了才重建
+const sendMap = () => { const m = {}; if (SEND) Object.values(SEND.roster || {}).forEach(o => { if (o && o.addr) m[NOTES.keyOf(o.addr)] = o; }); return m; };
+function houseF() { if (!SF || SF.v !== NOTES.ver() || SF.s !== SEND) SF = { s: SEND, v: NOTES.ver(), f: NOTES.finder(sendMap()) }; return SF.f; }
+function houseFind(q) { const F = houseF(), one = NOTES.find(q).map(x => x.key), l = F.search(q); one.forEach(a => { if (!l.includes(a)) l.push(a); });
+  return l.map(a => ({ key: a, c: F.cOf(a) })).sort((a, b) => one.includes(b.key) - one.includes(a.key)); }
+const houseBtns = (q, n, st) => { let l = houseFind(q), h = ''; if (st) { const x = NOTES.narrow(st, l.map(y => y.key), houseF()), k = new Set(x.l); l = l.filter(y => k.has(y.key)); h = x.html; } return l.length ? h + l.slice(0, n).map(x => `<button class="hrow" data-hx="${esc(x.key)}">📍 <span>${esc(x.c)} <b style="white-space:normal">${esc(x.key)}</b></span></button>`).join('') + (l.length > n ? `<div class="hint">還有 ${l.length - n} 戶，再多打一點，例：161 6 1</div>` : '') : ''; };
+function houseSheet() { const st = { c: '' };
   openSheet(`<h3 style="margin:0">📍 找這一戶</h3><input id="hsQ" type="search" placeholder="門牌、人名或電話，例：161 6 1"><div id="hsL" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto"></div><div class="row" style="justify-content:flex-end"><button onclick="closeSheet()">關閉</button></div>`);
-  const go = ev => { if (ev && ev.isComposing) return; const q = $('hsQ').value.trim(); $('hsL').innerHTML = !q ? '<div class="hint">打門牌的數字就好，用空白隔開。</div>' : houseBtns(q, 30) || `<div class="hint">找不到。${NOTES.areas().length ? '' : '還沒有門牌資料，請在電腦的「🗂 住戶資料」放入代管清冊。'}</div>`; };
+  const go0 = ev => { if (ev && ev.isComposing) return; const q = $('hsQ').value.trim(); $('hsL').innerHTML = !q ? '<div class="hint">打門牌的數字、姓名或電話，用空白隔開。</div>' : houseBtns(q, 30, st) || `<div class="hint">找不到。${NOTES.areas().length ? '' : '還沒有門牌資料，請在電腦的「🗂 住戶資料」放入代管清冊。'}</div>`; };
+  const go = ev => { if (!(ev && ev.isComposing)) { go0(ev); NOTES.bindNarrow($('hsL'), st, go); } };
   $('hsQ').oninput = go; $('hsQ').addEventListener('compositionend', go); go(); loadSend().then(() => $('hsQ') && go()); $('hsQ').focus();
 }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-hx]'); if (b) { closeSheet(); openHouse(b.dataset.hx); } });
@@ -843,7 +876,7 @@ function renderHouse() {
     return `<details ${caseDone(c) ? '' : 'open'}><summary style="font-size:17px"><b>${esc(c.title)}</b>　${caseDone(c) ? '完成' : p.done + '/' + p.n}</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${infoHTML(c)}${it || '<div class="hint">還沒有步驟</div>'}<button class="sm" data-hc="${c.id}" style="align-self:flex-end">打開這件案子 ›</button></div></details>`; };
   const g = NOTES.groupOf(k), car = /車位|地下.*層/.test(k), n = NOTES.html(k), lim = houseAll ? 1e9 : 20;
   $('houseV').innerHTML = `<div class="top"><button class="pri backbtn" id="hvBack">← ${houseFrom === 'send' ? '回送信登記' : '回上一頁'}</button><b style="flex:1;font-size:17px">📍 這一戶</b></div>
-    <div class="body"><div><div style="font-size:21px;font-weight:900">${esc(k)}</div><div class="hint">${esc(x.c)}${D.rows.length && D.rows[0].tenant ? '｜名單上的承租人：' + esc(D.rows[0].tenant) : ''}${x.gone ? '｜不在最新清冊' : ''}</div></div>
+    <div class="body"><div><div style="font-size:21px;font-weight:900">${esc(k)}</div><div class="hint">${esc(x.c)}${D.rows.length && D.rows[0].tenant ? '｜登記人：' + esc(D.rows[0].tenant) : (NOTES.company(k) || {}).n ? '｜登記人：' + esc(NOTES.company(k).n) + '（' + esc(NOTES.company(k).t) + '）' : ''}${x.gone ? '｜不在最新清冊' : ''}</div></div>
       <div class="hsec"><h3>📇 備註和聯絡人</h3>${g ? `<div class="nbox" style="font-size:16px">👥 <b>${esc([g.n, g.p].filter(Boolean).join(' '))}</b>　這 ${g.a.length} 戶都找同一個人${g.a.filter(a => a !== k).map(a => `<button class="hrow" data-hx="${esc(a)}" style="margin-top:6px">📍 <span>${esc(a)}</span></button>`).join('')}</div>` : ''}${n || (g || car ? '' : '<div class="hint">還沒有備註</div>')}
         ${D.tel.map(t => `<div class="htel"><span style="flex:1 1 100%">${esc(t.n)} <small class="hint">${esc(t.src)}</small></span><a class="pb" href="tel:${esc(t.d)}">📞 ${esc(t.p)}</a>${/^09\d{8}$/.test(t.d) ? `<a class="pb" href="sms:${esc(t.d)}">💬</a>` : ''}</div>`).join('') || '<div class="hint">還沒有電話</div>'}
         ${D.tel.length ? '<div class="hint">從這裡打電話不會自動記錄。要記錄，請從那一筆工作或送信登記打。</div>' : ''}<button class="sm" id="hvLine" ${car ? 'hidden' : ''} style="align-self:flex-start">＋ 備註加一句話</button></div>
@@ -1325,7 +1358,7 @@ function setSheet(msg) {
     <button id="sTour">📖 再看一次操作教學</button>
     <button id="sTpl">📐 設計範本（案子要做的步驟）</button>
     <button id="sLoc">📍 設定工作地點（現在：${esc(S.conf.sites[0].name)}）</button>
-    <div class="hint">版本 v40・12/30${BETA ? '（試用版）' : ''}</div>
+    <div class="hint">版本 v42・12/30${BETA ? '（試用版）' : ''}</div>
     <div class="lbl">字的大小</div>
     <div class="chips" id="sZ">${[[1, '標準'], [1.15, '大'], [1.3, '特大']].map(([z, n]) => `<button class="chip ${(c.zoom || 1) === z ? 'on' : ''}" data-z="${z}">${n}</button>`).join('')}</div>
     <div class="lbl">預設的開頭（第一個站／社區的名稱）</div><input id="sP" value="${esc(c.prefix)}">
@@ -2173,7 +2206,7 @@ function newCaseSheet(opt = {}) {
   // 掛到哪一戶（可不選）：打了門牌會自己對；也可以從社區、門牌選
   let ncHu = null, ncAuto = '';
   const showHu = () => { const pl = $('ncP').value.trim(), l = ncHu != null ? (ncHu ? huKey(ncHu) : []) : pl ? NOTES.find((curSite() || '') + pl) : [];
-    $('ncH').innerHTML = `<div class="nbtn">${l.length === 1 ? `<span>📇 會掛到 <b>${esc(l[0].c)} ${esc(l[0].key)}</b></span><button class="link" data-nh="">不要掛</button>` : l.length > 1 ? `<span class="hint">📇 是哪一戶？（不選也可以）</span>${l.slice(0, 6).map(x => `<button class="sm" data-nh="${esc(x.key)}">${esc(x.c)} ${esc(x.key)}</button>`).join('')}` : ''}<button class="sm" id="ncKB">📍 從社區、門牌選</button></div>`;
+    $('ncH').innerHTML = `<div class="nbtn">${l.length === 1 ? `<span>📇 會掛到 <b>${esc(l[0].c)} ${esc(l[0].key)}</b></span><button class="link" data-nh="">不要掛</button>` : l.length > 1 ? `<span class="hint">📇 是哪一戶？（不選也可以）</span>${l.slice(0, 6).map(x => `<button class="sm" data-nh="${esc(x.key)}">${esc(x.c)} ${esc(x.key)}</button>`).join('')}` : ''}<button class="sm" id="ncKB">📍 找門牌來掛</button></div>`;
     $('ncH').querySelectorAll('[data-nh]').forEach(b => b.onclick = () => { ncHu = b.dataset.nh; showHu(); });
     $('ncKB').onclick = () => { const k = $('ncK'); k.hidden = !k.hidden; if (k.hidden) return;
       const st = NOTES.areas().find(a => huPlace((a.a || [])[0] || '').site === curSite());
